@@ -1,0 +1,163 @@
+{
+  "brand_identity": {
+    "name": "ITGenie",
+    "mission": "Your instant, intelligent IT support companion that feels like magic, not a ticket queue.",
+    "archetype": "The Electric Swiss",
+    "emotional_tone": ["Helpful", "Instant", "Precise", "Calm", "Tech-Forward"],
+    "voice": "Professional but conversational. Direct answers, minimal jargon unless requested."
+  },
+  "typography": {
+    "primary_font": {
+      "name": "Outfit",
+      "usage": "Headings, Large Numbers, Brand Elements",
+      "weights": ["400", "500", "700"],
+      "import_url": "https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap"
+    },
+    "secondary_font": {
+      "name": "Inter",
+      "usage": "Body text, UI labels, Inputs",
+      "weights": ["400", "500", "600"],
+      "import_url": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+    },
+    "mono_font": {
+      "name": "JetBrains Mono",
+      "usage": "Code snippets, Ticket IDs, IP Addresses, Logs",
+      "weights": ["400"],
+      "import_url": "https://fonts.googleapis.com/css2?family=JetBrains+Mono&display=swap"
+    },
+    "scale": {
+      "h1": "text-4xl md:text-5xl font-bold tracking-tight leading-none",
+      "h2": "text-3xl md:text-4xl font-semibold tracking-tight",
+      "h3": "text-2xl font-medium tracking-normal",
+      "body_lg": "text-lg leading-relaxed text-slate-700 dark:text-slate-300",
+      "body_base": "text-base leading-normal text-slate-600 dark:text-slate-400",
+      "caption": "text-sm text-slate-500 font-medium uppercase tracking-wider"
+    }
+  },
+  "colors": {
+    "theme_mode": "light_default_with_dark_toggle",
+    "palette": {
+      "primary": {
+        "main": "#6366f1",
+        "hover": "#4f46e5",
+        "description": "Electric Indigo. Used for Primary Actions, Brand Highlights, and 'Genie' moments."
+      },
+      "secondary": {
+        "main": "#1e293b",
+        "hover": "#0f172a",
+        "description": "Slate Charcoal. Used for Admin Sidebar, Secondary Buttons, Footer."
+      },
+      "background": {
+        "light": "#f8fafc",
+        "dark": "#020617",
+        "description": "Never pure white/black. Tinted with blue for depth."
+      },
+      "surface": {
+        "light": "#ffffff",
+        "dark": "#0f172a",
+        "description": "Cards, Modals, Dropdowns."
+      },
+      "status": {
+        "success": "#10b981",
+        "warning": "#f59e0b",
+        "error": "#ef4444",
+        "info": "#3b82f6"
+      }
+    },
+    "gradients": {
+      "hero_glow": "bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500",
+      "subtle_mesh": "bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-100 via-slate-50 to-white"
+    }
+  },
+  "layout_strategies": {
+    "chat_interface": {
+      "name": "The Floating Island",
+      "structure": [
+        "Header: Minimal, glassmorphic sticky top. Contains 'Voice Mode' toggle.",
+        "Canvas: Centralized message stream. Max-width 800px. Messages are 'blocks' not 'bubbles'.",
+        "Input Area: Floating pill-shaped container at bottom (24px mb). Dropshadow-lg.",
+        "Sidebar (Desktop): Collapsible 'Ticket History' on right."
+      ],
+      "spacing": "p-6 for container, p-4 for message blocks."
+    },
+    "admin_dashboard": {
+      "name": "Linear Density",
+      "structure": [
+        "Sidebar: Fixed left, dark mode contrast (Slate-900).",
+        "Content: Tabbed navigation for Settings (General, Appearance, Knowledge Base).",
+        "Tables: High density, row-hover effects, monospace IDs."
+      ]
+    },
+    "voice_mode": {
+      "name": "The Living Wave",
+      "structure": [
+        "Overlay: Full screen backdrop-blur-xl.",
+        "Visualizer: Central animated waveform (framer-motion).",
+        "Transcript: Fade-in text above wave."
+      ]
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "rounded-lg bg-primary text-white hover:bg-primary/90 shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]",
+      "secondary": "rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-900 shadow-sm",
+      "ghost": "rounded-lg hover:bg-slate-100 text-slate-600 hover:text-slate-900",
+      "icon": "rounded-full p-2 hover:bg-slate-100 transition-colors"
+    },
+    "inputs": {
+      "default": "rounded-md border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+      "chat": "rounded-full border-0 bg-slate-100 py-4 px-6 focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all shadow-inner"
+    },
+    "cards": {
+      "default": "rounded-xl border border-slate-200 bg-white text-slate-950 shadow-sm hover:shadow-md transition-shadow",
+      "interactive": "cursor-pointer hover:border-indigo-300 hover:shadow-lg transition-all duration-300"
+    },
+    "chat_bubble": {
+      "user": "bg-slate-100 text-slate-900 rounded-2xl rounded-tr-sm p-4 self-end max-w-[80%]",
+      "ai": "bg-white border border-slate-100 shadow-sm text-slate-800 rounded-2xl rounded-tl-sm p-4 self-start max-w-[80%]"
+    }
+  },
+  "visual_enhancers": {
+    "glassmorphism": "backdrop-blur-md bg-white/70 border border-white/20 shadow-lg",
+    "shadows": {
+      "float": "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)",
+      "glow": "0 0 15px rgba(99, 102, 241, 0.5)"
+    },
+    "animations": {
+      "message_entrance": "initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}",
+      "hover_lift": "transition-transform duration-200 hover:-translate-y-1"
+    }
+  },
+  "assets": {
+    "logo_placeholder": "https://images.unsplash.com/photo-1733925457822-64c3e048fa1b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1MDZ8MHwxfHNlYXJjaHwxfHx0ZWNoJTIwc3RhcnR1cCUyMGxvZ28lMjBtaW5pbWFsJTIwdmVjdG9yJTIwd2hpdGUlMjBiYWNrZ3JvdW5kfGVufDB8fHx8MTc3MzY0NzE4MXww&ixlib=rb-4.1.0&q=85",
+    "avatars": [
+      "https://images.unsplash.com/photo-1736939681295-bb2e6759dddc?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjd8MHwxfHNlYXJjaHw0fHxwcm9mZXNzaW9uYWwlMjBwb3J0cmFpdCUyMGRpdmVyc2UlMjBvZmZpY2UlMjB3b3JrZXJ8ZW58MHx8fHwxNzczNjQ3MTgyfDA&ixlib=rb-4.1.0&q=85",
+      "https://images.unsplash.com/photo-1597561030767-5ce58b1a2393?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjd8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBwb3J0cmFpdCUyMGRpdmVyc2UlMjBvZmZpY2UlMjB3b3JrZXJ8ZW58MHx8fHwxNzczNjQ3MTgyfDA&ixlib=rb-4.1.0&q=85"
+    ],
+    "hero_image": "https://images.unsplash.com/photo-1720118727704-6e7ee5e041dc?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjd8MHwxfHNlYXJjaHwzfHxtb2Rlcm4lMjBvZmZpY2UlMjBtaW5pbWFsaXN0JTIwdGVjaG5vbG9neXxlbnwwfHx8fDE3NzM2NDcxNzR8MA&ixlib=rb-4.1.0&q=85"
+  },
+  "instructions_to_main_agent": [
+    "Install 'lucide-react' for all icons.",
+    "Install 'framer-motion' for chat bubble entrance and voice visualizer.",
+    "Use 'sonner' for toast notifications (success/error states).",
+    "For the Chat Interface: Do NOT use a standard list. Use a mapped array of components with framer-motion entrance animations.",
+    "For the Admin Dashboard: Use a Sidebar Layout with a 'sticky' header. Content should be scrollable independently.",
+    "Voice Assistant: Create a 'VoiceOverlay' component that takes over the screen when active, showing the waveform.",
+    "Theme: Implement a 'ThemeProvider' at the root wrapping the app to handle light/dark mode persistence."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "You tend to converge toward generic, 'on distribution' outputs. In frontend design, this creates what users call the 'AI slop' aesthetic. Avoid this: make creative, distinctive frontends that surprise and delight.",
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients",
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy",
+    "Use glass-morphism effects with backdrop filters (12-24px blur)",
+    "You MUST NOT apply universal transition. Eg: transition: all. This results in breaking transforms. Always add transitions for specific interactive elements like button, input excluding transforms",
+    "You MUST NOT center align the app container, ie do not add .App { text-align: center; } in the css file. This disrupts the human natural reading flow of text",
+    "Always use modern button styles like pill-shaped, or sharp button with interaction animations & color relevant to the app style",
+    "NEVER: use AI assistant Emoji characters like 🤖🧠 for icons.",
+    "Every interaction needs micro-animations - hover states, transitions, parallax effects, and entrance animations. Static = dead.",
+    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
+    "Subtle grain textures, noise overlays, custom cursors, selection states, and loading animations: separates good from extraordinary.",
+    "Main agent relies on these image URLs. Missing categories (especially sponsor logos) = main agent will use placeholder text which is FORBIDDEN"
+  ]
+}
