@@ -244,6 +244,103 @@ class ITGenieAPITester:
         
         return success1 and success2
 
+    def test_system_analysis(self):
+        """Test new system analysis endpoints"""
+        # Test quick system check
+        success1, response = self.run_test(
+            "System Quick Check",
+            "GET",
+            "api/system/quick-check",
+            200
+        )
+        
+        if success1:
+            print(f"   ✓ System Status: {response.get('status', 'unknown')}")
+            if 'cpu_percent' in response:
+                print(f"   ✓ CPU: {response['cpu_percent']}%")
+            if 'ram_percent' in response:
+                print(f"   ✓ RAM: {response['ram_percent']}%")
+            if 'disk_percent' in response:
+                print(f"   ✓ Disk: {response['disk_percent']}%")
+        
+        # Test detailed system info
+        success2, response = self.run_test(
+            "System Detailed Info",
+            "GET",
+            "api/system/info",
+            200
+        )
+        
+        if success2:
+            print(f"   ✓ Device: {response.get('device_name', 'unknown')}")
+            print(f"   ✓ OS: {response.get('os_version', 'unknown')}")
+            print(f"   ✓ Network Connected: {response.get('network_connected', False)}")
+            print(f"   ✓ Internet Available: {response.get('internet_available', False)}")
+            print(f"   ✓ VPN Connected: {response.get('vpn_connected', False)}")
+        
+        # Test top processes
+        success3, response = self.run_test(
+            "System Top Processes",
+            "GET",
+            "api/system/processes",
+            200
+        )
+        
+        if success3:
+            top_cpu = response.get('top_cpu_processes', [])
+            top_memory = response.get('top_memory_processes', [])
+            print(f"   ✓ Found {len(top_cpu)} top CPU processes")
+            print(f"   ✓ Found {len(top_memory)} top memory processes")
+        
+        return success1 and success2 and success3
+
+    def test_voice_synthesis(self):
+        """Test voice text-to-speech endpoint"""
+        tts_data = {
+            "text": "Hello, this is a test of the voice synthesis system.",
+            "voice": "nova",
+            "speed": 1.0
+        }
+        success, response = self.run_test(
+            "Voice Text-to-Speech",
+            "POST",
+            "api/voice/synthesize",
+            200,
+            data=tts_data
+        )
+        
+        if success:
+            print(f"   ✓ Audio generated: {'audio_base64' in response}")
+            print(f"   ✓ Success flag: {response.get('success', False)}")
+        
+        return success
+
+    def test_chat_with_system_context(self):
+        """Test chat with system context flag"""
+        chat_data = {
+            "message": "How is my computer performance? Is it running slow?",
+            "session_id": self.session_id,
+            "include_system_context": True,
+            "language": "en"
+        }
+        success, response = self.run_test(
+            "Chat with System Context",
+            "POST",
+            "api/chat/send",
+            200,
+            data=chat_data
+        )
+        
+        if success:
+            print(f"   ✓ AI Response received: {len(response.get('response', ''))} characters")
+            response_text = response.get('response', '').lower()
+            # Check if response contains system-related information
+            system_keywords = ['cpu', 'memory', 'ram', 'disk', 'performance', 'system', '%']
+            has_system_info = any(keyword in response_text for keyword in system_keywords)
+            print(f"   ✓ Response contains system metrics: {has_system_info}")
+        
+        return success
+
 def main():
     print("🚀 Starting ITGenie API Testing...")
     print("=" * 50)
@@ -261,6 +358,9 @@ def main():
         ("Chat Functionality", tester.test_chat_functionality),
         ("Knowledge Base", tester.test_knowledge_base),
         ("Support Tickets", tester.test_support_tickets),
+        ("System Analysis", tester.test_system_analysis),
+        ("Voice Synthesis", tester.test_voice_synthesis),
+        ("Chat with System Context", tester.test_chat_with_system_context),
     ]
     
     failed_tests = []

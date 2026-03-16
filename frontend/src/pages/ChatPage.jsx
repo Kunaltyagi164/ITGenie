@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, Mic, MicOff, Ticket, Settings, Moon, Sun, Menu, X, Sparkles, MessageSquare } from 'lucide-react';
+import { Send, Mic, MicOff, Ticket, Moon, Sun, Menu, Sparkles, MessageSquare, Bot, Activity, Cpu, HardDrive, Wifi, WifiOff, Globe } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { ScrollArea } from '../components/ui/scroll-area';
@@ -9,9 +9,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Label } from '../components/ui/label';
 import { Textarea } from '../components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
+import { Badge } from '../components/ui/badge';
 import { useTheme } from '../App';
 import { toast } from 'sonner';
-import VoiceOverlay from '../components/VoiceOverlay';
+import VoiceAssistant from '../components/VoiceAssistant';
+import SystemStatusBar from '../components/SystemStatusBar';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -26,14 +28,35 @@ export default function ChatPage() {
   const [ticketForm, setTicketForm] = useState({ title: '', description: '', category: 'general', priority: 'medium', user_email: '' });
   const [isVoiceActive, setIsVoiceActive] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [systemStatus, setSystemStatus] = useState(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [selectedLanguage, setSelectedLanguage] = useState('en');
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+
+  // Language options
+  const languages = [
+    { code: 'en', name: 'English', flag: '🇺🇸' },
+    { code: 'hi', name: 'हिंदी', flag: '🇮🇳' },
+    { code: 'es', name: 'Español', flag: '🇪🇸' },
+    { code: 'ar', name: 'العربية', flag: '🇸🇦' },
+    { code: 'de', name: 'Deutsch', flag: '🇩🇪' },
+    { code: 'ta', name: 'தமிழ்', flag: '🇮🇳' },
+    { code: 'te', name: 'తెలుగు', flag: '🇮🇳' },
+    { code: 'bn', name: 'বাংলা', flag: '🇮🇳' },
+  ];
 
   useEffect(() => {
     fetchCompanySettings();
     if (sessionId) {
       fetchChatHistory();
     }
+    // Fetch system status on load
+    fetchSystemStatus();
+    
+    // Poll system status every 30 seconds
+    const interval = setInterval(fetchSystemStatus, 30000);
+    return () => clearInterval(interval);
   }, [sessionId]);
 
   useEffect(() => {
@@ -65,7 +88,19 @@ export default function ChatPage() {
     }
   };
 
-  const sendMessage = async (messageText = inputValue) => {
+  const fetchSystemStatus = async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/system/quick-check`);
+      if (response.ok) {
+        const data = await response.json();
+        setSystemStatus(data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch system status:', error);
+    }
+  };
+
+  const sendMessage = async (messageText = inputValue, includeSystemContext = false) => {
     if (!messageText.trim() || isLoading) return;
 
     const userMessage = {
@@ -79,11 +114,24 @@ export default function ChatPage() {
     setInputValue('');
     setIsLoading(true);
 
+    // Check if message is about system issues
+    const systemKeywords = ['slow', 'performance', 'cpu', 'memory', 'ram', 'network', 'internet', 'vpn', 'disk', 'storage', 'hang', 'freeze', 'lag', 'धीमा', 'lento', 'langsam'];
+    const shouldIncludeSystem = includeSystemContext || systemKeywords.some(kw => messageText.toLowerCase().includes(kw));
+
+    if (shouldIncludeSystem) {
+      setIsAnalyzing(true);
+    }
+
     try {
       const response = await fetch(`${API_URL}/api/chat/send`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: messageText.trim(), session_id: sessionId })
+        body: JSON.stringify({ 
+          message: messageText.trim(), 
+          session_id: sessionId,
+          include_system_context: shouldIncludeSystem,
+          language: selectedLanguage
+        })
       });
 
       if (response.ok) {
@@ -108,6 +156,7 @@ export default function ChatPage() {
       toast.error('Failed to send message. Please try again.');
     } finally {
       setIsLoading(false);
+      setIsAnalyzing(false);
       inputRef.current?.focus();
     }
   };
@@ -146,6 +195,10 @@ export default function ChatPage() {
       console.error('Error creating ticket:', error);
       toast.error('Failed to create ticket. Please try again.');
     }
+  };
+
+  const handleVoiceMessage = (text) => {
+    sendMessage(text, true);
   };
 
   const chatbotName = companySettings?.chatbot_name || 'ITGenie';
@@ -195,15 +248,35 @@ export default function ChatPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setIsVoiceActive(true)}
-              className="text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400"
-              data-testid="voice-toggle"
-            >
-              <Mic className="w-5 h-5" />
-            </Button>
+            {/* Language Selector */}
+            <Select value={selectedLanguage} onValueChange={setSelectedLanguage}>
+              <SelectTrigger className="w-[100px] h-9 text-xs" data-testid="language-selector">
+                <SelectValue>
+                  {languages.find(l => l.code === selectedLanguage)?.flag} {languages.find(l => l.code === selectedLanguage)?.code.toUpperCase()}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {languages.map(lang => (
+                  <SelectItem key={lang.code} value={lang.code}>
+                    {lang.flag} {lang.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* System Status Indicator */}
+            {systemStatus && (
+              <div className="hidden md:flex items-center gap-1 px-2 py-1 rounded-full bg-slate-100 dark:bg-slate-800">
+                {systemStatus.internet_available ? (
+                  <Wifi className="w-3 h-3 text-green-500" />
+                ) : (
+                  <WifiOff className="w-3 h-3 text-red-500" />
+                )}
+                <span className={`text-xs ${systemStatus.cpu_percent > 80 ? 'text-orange-500' : 'text-slate-500'}`}>
+                  {Math.round(systemStatus.cpu_percent)}%
+                </span>
+              </div>
+            )}
 
             <Button
               variant="ghost"
@@ -228,6 +301,9 @@ export default function ChatPage() {
           </div>
         </div>
       </header>
+
+      {/* System Status Bar */}
+      <SystemStatusBar systemStatus={systemStatus} />
 
       {/* Main Content */}
       <div className="flex-1 flex max-w-6xl mx-auto w-full">
@@ -263,12 +339,12 @@ export default function ChatPage() {
                     {greeting}
                   </p>
                   <div className="flex flex-wrap justify-center gap-3">
-                    {['VPN not connecting', 'Slow computer', 'Outlook issues', 'Printer problem'].map((suggestion) => (
+                    {['VPN not connecting', 'My computer is slow', 'Outlook issues', 'Check my system'].map((suggestion) => (
                       <Button
                         key={suggestion}
                         variant="outline"
                         size="sm"
-                        onClick={() => sendMessage(suggestion)}
+                        onClick={() => sendMessage(suggestion, suggestion.includes('system') || suggestion.includes('slow'))}
                         className="rounded-full border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950"
                         data-testid={`suggestion-${suggestion.toLowerCase().replace(/\s+/g, '-')}`}
                       >
@@ -303,6 +379,7 @@ export default function ChatPage() {
                 ))}
               </AnimatePresence>
 
+              {/* Loading indicator with system analysis */}
               {isLoading && (
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
@@ -310,10 +387,19 @@ export default function ChatPage() {
                   className="flex justify-start"
                 >
                   <div className="bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-indigo-500 animate-bounce" style={{ animationDelay: '0ms' }} />
-                      <div className="w-2 h-2 rounded-full bg-indigo-500 animate-bounce" style={{ animationDelay: '150ms' }} />
-                      <div className="w-2 h-2 rounded-full bg-indigo-500 animate-bounce" style={{ animationDelay: '300ms' }} />
+                    <div className="flex items-center gap-3">
+                      {isAnalyzing ? (
+                        <>
+                          <Activity className="w-4 h-4 text-indigo-500 animate-pulse" />
+                          <span className="text-sm text-slate-500">Analyzing your system...</span>
+                        </>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 rounded-full bg-indigo-500 animate-bounce" style={{ animationDelay: '0ms' }} />
+                          <div className="w-2 h-2 rounded-full bg-indigo-500 animate-bounce" style={{ animationDelay: '150ms' }} />
+                          <div className="w-2 h-2 rounded-full bg-indigo-500 animate-bounce" style={{ animationDelay: '300ms' }} />
+                        </div>
+                      )}
                     </div>
                   </div>
                 </motion.div>
@@ -347,12 +433,24 @@ export default function ChatPage() {
                 </Button>
               </div>
               <p className="text-xs text-center text-slate-400 mt-3">
-                {chatbotName} may occasionally make mistakes. For urgent issues, contact IT directly.
+                {chatbotName} can analyze your system for contextual troubleshooting
               </p>
             </div>
           </div>
         </main>
       </div>
+
+      {/* Floating Voice Assistant Button */}
+      <motion.button
+        onClick={() => setIsVoiceActive(true)}
+        className="fixed bottom-24 right-6 w-14 h-14 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-lg flex items-center justify-center z-40 hover:scale-110 transition-transform"
+        whileHover={{ scale: 1.1 }}
+        whileTap={{ scale: 0.95 }}
+        data-testid="floating-voice-btn"
+      >
+        <Bot className="w-7 h-7" />
+        <span className="absolute -top-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white animate-pulse" />
+      </motion.button>
 
       {/* Ticket Modal */}
       <Dialog open={showTicketModal} onOpenChange={setShowTicketModal}>
@@ -451,12 +549,14 @@ export default function ChatPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Voice Overlay */}
-      <VoiceOverlay 
+      {/* Voice Assistant Overlay */}
+      <VoiceAssistant 
         isActive={isVoiceActive} 
         onClose={() => setIsVoiceActive(false)}
-        onMessage={sendMessage}
+        onMessage={handleVoiceMessage}
         chatbotName={chatbotName}
+        sessionId={sessionId}
+        language={selectedLanguage}
       />
     </div>
   );

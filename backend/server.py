@@ -1,5 +1,6 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, UploadFile, File, Form
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.responses import Response
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -15,7 +16,14 @@ import bcrypt
 import httpx
 from bs4 import BeautifulSoup
 import re
+import psutil
+import platform
+import socket
+import subprocess
+import base64
+import io
 from emergentintegrations.llm.chat import LlmChat, UserMessage
+from emergentintegrations.llm.openai import OpenAITextToSpeech, OpenAISpeechToText
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -34,7 +42,7 @@ JWT_EXPIRATION_HOURS = 24
 EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', '')
 
 # Create the main app
-app = FastAPI(title="ITGenie API", version="1.0.0")
+app = FastAPI(title="ITGenie API", version="2.0.0")
 
 # Create routers
 api_router = APIRouter(prefix="/api")
@@ -43,6 +51,8 @@ chat_router = APIRouter(prefix="/chat", tags=["Chat"])
 company_router = APIRouter(prefix="/company", tags=["Company"])
 knowledge_router = APIRouter(prefix="/knowledge", tags=["Knowledge Base"])
 tickets_router = APIRouter(prefix="/tickets", tags=["Support Tickets"])
+voice_router = APIRouter(prefix="/voice", tags=["Voice Assistant"])
+system_router = APIRouter(prefix="/system", tags=["System Analysis"])
 
 security = HTTPBearer()
 
@@ -118,13 +128,15 @@ class ChatMessage(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     session_id: str
-    role: str  # "user" or "assistant"
+    role: str
     content: str
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class ChatRequest(BaseModel):
     message: str
     session_id: Optional[str] = None
+    include_system_context: bool = False
+    language: str = "en"
 
 class ChatResponse(BaseModel):
     response: str
@@ -166,6 +178,57 @@ class WebsiteExtractResponse(BaseModel):
     success: bool
     entries_created: int
     message: str
+
+# Voice Models
+class VoiceChatRequest(BaseModel):
+    session_id: Optional[str] = None
+    include_system_context: bool = True
+    language: str = "en"
+    voice: str = "nova"
+
+class VoiceChatResponse(BaseModel):
+    text_response: str
+    audio_base64: str
+    session_id: str
+    message_id: str
+
+class TTSRequest(BaseModel):
+    text: str
+    voice: str = "nova"
+    speed: float = 1.0
+
+# System Analysis Models
+class ProcessInfo(BaseModel):
+    pid: int
+    name: str
+    cpu_percent: float
+    memory_percent: float
+    memory_mb: float
+
+class NetworkAdapterInfo(BaseModel):
+    name: str
+    is_up: bool
+    speed_mbps: Optional[int] = None
+    addresses: List[str] = []
+
+class SystemInfo(BaseModel):
+    device_name: str
+    os_version: str
+    cpu_usage_percent: float
+    cpu_count: int
+    ram_total_gb: float
+    ram_used_gb: float
+    ram_usage_percent: float
+    disk_total_gb: float
+    disk_used_gb: float
+    disk_usage_percent: float
+    network_connected: bool
+    internet_available: bool
+    vpn_connected: bool
+    top_cpu_processes: List[ProcessInfo]
+    top_memory_processes: List[ProcessInfo]
+    network_adapters: List[NetworkAdapterInfo]
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 # ==================== HELPERS ====================
 
@@ -213,6 +276,167 @@ async def get_knowledge_context():
     for entry in entries:
         context += f"- {entry['title']}: {entry['content']}\n"
     return context
+
+# ==================== SYSTEM ANALYSIS HELPERS ====================
+
+def get_system_info() -> SystemInfo:
+    """Collect comprehensive system information"""
+    try:
+        # Basic system info
+        device_name = platform.node()
+        os_version = f"{platform.system()} {platform.release()} ({platform.version()})"
+        
+        # CPU info
+        cpu_usage = psutil.cpu_percent(interval=0.5)
+        cpu_count = psutil.cpu_count()
+        
+        # Memory info
+        memory = psutil.virtual_memory()
+        ram_total_gb = round(memory.total / (1024**3), 2)
+        ram_used_gb = round(memory.used / (1024**3), 2)
+        ram_usage_percent = memory.percent
+        
+        # Disk info
+        disk = psutil.disk_usage('/')
+        disk_total_gb = round(disk.total / (1024**3), 2)
+        disk_used_gb = round(disk.used / (1024**3), 2)
+        disk_usage_percent = disk.percent
+        
+        # Network info
+        network_connected = False
+        internet_available = False
+        vpn_connected = False
+        network_adapters = []
+        
+        try:
+            net_if_addrs = psutil.net_if_addrs()
+            net_if_stats = psutil.net_if_stats()
+            
+            for iface_name, addrs in net_if_addrs.items():
+                if iface_name == 'lo':
+                    continue
+                    
+                stats = net_if_stats.get(iface_name)
+                is_up = stats.isup if stats else False
+                speed = stats.speed if stats else None
+                
+                addresses = [addr.address for addr in addrs if addr.family == socket.AF_INET]
+                
+                if is_up and addresses:
+                    network_connected = True
+                    
+                # Check for VPN interfaces
+                vpn_indicators = ['tun', 'tap', 'vpn', 'wg', 'ppp', 'ipsec']
+                if any(indicator in iface_name.lower() for indicator in vpn_indicators):
+                    if is_up:
+                        vpn_connected = True
+                
+                network_adapters.append(NetworkAdapterInfo(
+                    name=iface_name,
+                    is_up=is_up,
+                    speed_mbps=speed if speed and speed > 0 else None,
+                    addresses=addresses
+                ))
+            
+            # Check internet connectivity
+            try:
+                socket.create_connection(("8.8.8.8", 53), timeout=3)
+                internet_available = True
+            except OSError:
+                internet_available = False
+                
+        except Exception as e:
+            logger.error(f"Network info error: {e}")
+        
+        # Get top processes by CPU
+        top_cpu_processes = []
+        top_memory_processes = []
+        
+        try:
+            processes = []
+            for proc in psutil.process_iter(['pid', 'name', 'cpu_percent', 'memory_percent', 'memory_info']):
+                try:
+                    pinfo = proc.info
+                    if pinfo['name'] and pinfo['cpu_percent'] is not None:
+                        memory_mb = pinfo['memory_info'].rss / (1024**2) if pinfo.get('memory_info') else 0
+                        processes.append(ProcessInfo(
+                            pid=pinfo['pid'],
+                            name=pinfo['name'],
+                            cpu_percent=pinfo['cpu_percent'] or 0,
+                            memory_percent=pinfo['memory_percent'] or 0,
+                            memory_mb=round(memory_mb, 2)
+                        ))
+                except (psutil.NoSuchProcess, psutil.AccessDenied):
+                    continue
+            
+            # Sort and get top 5
+            top_cpu_processes = sorted(processes, key=lambda x: x.cpu_percent, reverse=True)[:5]
+            top_memory_processes = sorted(processes, key=lambda x: x.memory_percent, reverse=True)[:5]
+            
+        except Exception as e:
+            logger.error(f"Process info error: {e}")
+        
+        return SystemInfo(
+            device_name=device_name,
+            os_version=os_version,
+            cpu_usage_percent=cpu_usage,
+            cpu_count=cpu_count,
+            ram_total_gb=ram_total_gb,
+            ram_used_gb=ram_used_gb,
+            ram_usage_percent=ram_usage_percent,
+            disk_total_gb=disk_total_gb,
+            disk_used_gb=disk_used_gb,
+            disk_usage_percent=disk_usage_percent,
+            network_connected=network_connected,
+            internet_available=internet_available,
+            vpn_connected=vpn_connected,
+            top_cpu_processes=top_cpu_processes,
+            top_memory_processes=top_memory_processes,
+            network_adapters=network_adapters
+        )
+    except Exception as e:
+        logger.error(f"System info collection error: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to collect system info: {str(e)}")
+
+def format_system_context_for_ai(system_info: SystemInfo) -> str:
+    """Format system information for AI context"""
+    cpu_processes = ", ".join([f"{p.name} ({p.cpu_percent}%)" for p in system_info.top_cpu_processes[:3]])
+    mem_processes = ", ".join([f"{p.name} ({p.memory_mb:.0f}MB)" for p in system_info.top_memory_processes[:3]])
+    
+    network_status = "connected" if system_info.network_connected else "disconnected"
+    internet_status = "available" if system_info.internet_available else "not available"
+    vpn_status = "connected" if system_info.vpn_connected else "not connected"
+    
+    context = f"""
+CURRENT SYSTEM STATUS (Real-time data from user's computer):
+- Device: {system_info.device_name}
+- OS: {system_info.os_version}
+- CPU Usage: {system_info.cpu_usage_percent}% ({"HIGH" if system_info.cpu_usage_percent > 80 else "MODERATE" if system_info.cpu_usage_percent > 50 else "Normal"})
+- RAM Usage: {system_info.ram_used_gb}GB / {system_info.ram_total_gb}GB ({system_info.ram_usage_percent}%) ({"HIGH" if system_info.ram_usage_percent > 85 else "MODERATE" if system_info.ram_usage_percent > 70 else "Normal"})
+- Disk Usage: {system_info.disk_used_gb}GB / {system_info.disk_total_gb}GB ({system_info.disk_usage_percent}%) ({"LOW SPACE" if system_info.disk_usage_percent > 90 else "Normal"})
+- Network: {network_status}
+- Internet: {internet_status}
+- VPN: {vpn_status}
+- Top CPU-consuming apps: {cpu_processes if cpu_processes else "None detected"}
+- Top Memory-consuming apps: {mem_processes if mem_processes else "None detected"}
+
+Use this system information to provide contextual and accurate troubleshooting advice. Reference specific metrics when relevant to the user's question."""
+    
+    return context
+
+# Language mapping for voice
+LANGUAGE_VOICES = {
+    "en": "nova",      # English
+    "hi": "nova",      # Hindi
+    "es": "nova",      # Spanish
+    "ar": "nova",      # Arabic
+    "de": "nova",      # German
+    "ta": "nova",      # Tamil
+    "te": "nova",      # Telugu
+    "bn": "nova",      # Bengali
+    "mr": "nova",      # Marathi
+    "gu": "nova",      # Gujarati
+}
 
 # ==================== AUTH ROUTES ====================
 
@@ -326,20 +550,17 @@ async def extract_from_website(request: WebsiteExtractRequest, current_user: dic
         
         soup = BeautifulSoup(response.text, 'lxml')
         
-        # Remove script and style elements
         for script in soup(["script", "style", "nav", "footer", "header"]):
             script.decompose()
         
         entries_created = 0
         
-        # Extract FAQs from common patterns
         faq_sections = soup.find_all(['section', 'div'], class_=re.compile(r'faq|help|support', re.I))
         for section in faq_sections:
             questions = section.find_all(['h2', 'h3', 'h4', 'dt', 'button'])
-            for q in questions[:10]:  # Limit to 10 per section
+            for q in questions[:10]:
                 q_text = q.get_text(strip=True)
                 if len(q_text) > 10 and '?' in q_text or len(q_text) > 20:
-                    # Find the answer
                     answer_elem = q.find_next(['p', 'dd', 'div'])
                     if answer_elem:
                         a_text = answer_elem.get_text(strip=True)
@@ -356,14 +577,12 @@ async def extract_from_website(request: WebsiteExtractRequest, current_user: dic
                             await db.knowledge_base.insert_one(doc)
                             entries_created += 1
         
-        # Extract main content headings and paragraphs
         main_content = soup.find(['main', 'article']) or soup.find('body')
         if main_content:
             headings = main_content.find_all(['h1', 'h2', 'h3'])[:15]
             for heading in headings:
                 h_text = heading.get_text(strip=True)
                 if len(h_text) > 5:
-                    # Get following paragraphs
                     content_parts = []
                     for sibling in heading.find_next_siblings()[:3]:
                         if sibling.name in ['p', 'ul', 'ol']:
@@ -398,6 +617,71 @@ async def extract_from_website(request: WebsiteExtractRequest, current_user: dic
         logger.error(f"Error extracting from {request.url}: {e}")
         raise HTTPException(status_code=500, detail=f"Error processing website: {str(e)}")
 
+# ==================== SYSTEM ANALYSIS ROUTES ====================
+
+@system_router.get("/info", response_model=SystemInfo)
+async def get_system_information():
+    """Get comprehensive system information for AI-aware troubleshooting"""
+    return get_system_info()
+
+@system_router.get("/quick-check")
+async def quick_system_check():
+    """Quick system health check with key metrics"""
+    try:
+        cpu = psutil.cpu_percent(interval=0.3)
+        memory = psutil.virtual_memory()
+        disk = psutil.disk_usage('/')
+        
+        # Check internet
+        internet_ok = False
+        try:
+            socket.create_connection(("8.8.8.8", 53), timeout=2)
+            internet_ok = True
+        except OSError:
+            pass
+        
+        return {
+            "cpu_percent": cpu,
+            "ram_percent": memory.percent,
+            "disk_percent": disk.percent,
+            "internet_available": internet_ok,
+            "status": "healthy" if cpu < 90 and memory.percent < 95 else "warning"
+        }
+    except Exception as e:
+        logger.error(f"Quick check error: {e}")
+        return {"status": "error", "message": str(e)}
+
+@system_router.get("/processes")
+async def get_top_processes():
+    """Get top resource-consuming processes"""
+    try:
+        processes = []
+        for proc in psutil.process_iter(['pid', 'name', 'cpu_percent', 'memory_percent', 'memory_info']):
+            try:
+                pinfo = proc.info
+                if pinfo['name'] and pinfo['cpu_percent'] is not None:
+                    memory_mb = pinfo['memory_info'].rss / (1024**2) if pinfo.get('memory_info') else 0
+                    processes.append({
+                        "pid": pinfo['pid'],
+                        "name": pinfo['name'],
+                        "cpu_percent": pinfo['cpu_percent'] or 0,
+                        "memory_percent": pinfo['memory_percent'] or 0,
+                        "memory_mb": round(memory_mb, 2)
+                    })
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+        
+        top_cpu = sorted(processes, key=lambda x: x['cpu_percent'], reverse=True)[:10]
+        top_memory = sorted(processes, key=lambda x: x['memory_percent'], reverse=True)[:10]
+        
+        return {
+            "top_cpu_processes": top_cpu,
+            "top_memory_processes": top_memory
+        }
+    except Exception as e:
+        logger.error(f"Process list error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 # ==================== CHAT ROUTES ====================
 
 @chat_router.post("/send", response_model=ChatResponse)
@@ -414,18 +698,31 @@ async def send_message(request: ChatRequest):
     company = await get_company_settings()
     knowledge_context = await get_knowledge_context()
     
+    # Get system context if requested
+    system_context = ""
+    if request.include_system_context:
+        try:
+            system_info = get_system_info()
+            system_context = format_system_context_for_ai(system_info)
+        except Exception as e:
+            logger.error(f"Failed to get system context: {e}")
+            system_context = "\n[System analysis temporarily unavailable]\n"
+    
     # Get chat history for context
     history = await db.chat_messages.find(
         {"session_id": session_id},
         {"_id": 0}
     ).sort("timestamp", 1).to_list(20)
     
-    # Build system message
+    # Build system message with system context
     system_message = f"""You are {company.get('chatbot_name', 'ITGenie')}, a friendly and helpful IT Support assistant for {company.get('company_name', 'the company')}.
 
 Your role is to help employees troubleshoot IT issues, answer technical questions, and guide them through common IT problems.
 
-Be conversational, helpful, and clear. If you can't solve a problem, suggest creating a support ticket.
+Be conversational, helpful, and clear. When system data is available, use it to provide specific, contextual advice.
+If you can't solve a problem, suggest creating a support ticket.
+
+IMPORTANT: When the user asks about performance issues, slow computer, network problems, or VPN - ALWAYS reference the system data provided to give accurate, specific responses.
 
 Common IT issues you can help with:
 - VPN connection problems
@@ -438,10 +735,13 @@ Common IT issues you can help with:
 - General troubleshooting
 
 {knowledge_context}
+{system_context}
 
 Company Support Contact: {company.get('support_email', 'IT Support Team')}
 
-If the issue requires human intervention, kindly suggest the user create a support ticket."""
+If the issue requires human intervention, kindly suggest the user create a support ticket.
+
+Respond in the same language the user writes in. If they write in Hindi, respond in Hindi. If Spanish, respond in Spanish."""
 
     try:
         chat = LlmChat(
@@ -451,7 +751,6 @@ If the issue requires human intervention, kindly suggest the user create a suppo
         )
         chat.with_model("openai", "gpt-5.2")
         
-        # Build conversation context
         conversation_context = ""
         for msg in history[-10:]:
             role_label = "User" if msg['role'] == 'user' else "Assistant"
@@ -506,6 +805,124 @@ async def get_chat_sessions():
     sessions = await db.chat_messages.aggregate(pipeline).to_list(50)
     return [{"session_id": s["_id"], "message_count": s["message_count"], 
              "last_message": s["last_message"], "preview": s["first_message"][:50]} for s in sessions]
+
+# ==================== VOICE ROUTES ====================
+
+@voice_router.post("/transcribe")
+async def transcribe_audio(
+    audio: UploadFile = File(...),
+    language: str = Form("en")
+):
+    """Transcribe audio to text using OpenAI Whisper"""
+    try:
+        audio_content = await audio.read()
+        
+        stt = OpenAISpeechToText(api_key=EMERGENT_LLM_KEY)
+        
+        # Create a file-like object
+        audio_file = io.BytesIO(audio_content)
+        audio_file.name = audio.filename or "audio.webm"
+        
+        response = await stt.transcribe(
+            file=audio_file,
+            model="whisper-1",
+            response_format="json",
+            language=language if language != "auto" else None
+        )
+        
+        return {
+            "success": True,
+            "text": response.text,
+            "language": language
+        }
+    except Exception as e:
+        logger.error(f"Transcription error: {e}")
+        raise HTTPException(status_code=500, detail=f"Transcription failed: {str(e)}")
+
+@voice_router.post("/synthesize")
+async def synthesize_speech(request: TTSRequest):
+    """Convert text to speech using OpenAI TTS"""
+    try:
+        tts = OpenAITextToSpeech(api_key=EMERGENT_LLM_KEY)
+        
+        audio_base64 = await tts.generate_speech_base64(
+            text=request.text,
+            model="tts-1",
+            voice=request.voice,
+            speed=request.speed,
+            response_format="mp3"
+        )
+        
+        return {
+            "success": True,
+            "audio_base64": audio_base64,
+            "format": "mp3"
+        }
+    except Exception as e:
+        logger.error(f"TTS error: {e}")
+        raise HTTPException(status_code=500, detail=f"Speech synthesis failed: {str(e)}")
+
+@voice_router.post("/chat", response_model=VoiceChatResponse)
+async def voice_chat(
+    audio: UploadFile = File(...),
+    session_id: Optional[str] = Form(None),
+    include_system_context: bool = Form(True),
+    language: str = Form("en"),
+    voice: str = Form("nova")
+):
+    """Complete voice chat: transcribe → AI response → synthesize"""
+    try:
+        # Step 1: Transcribe audio
+        audio_content = await audio.read()
+        stt = OpenAISpeechToText(api_key=EMERGENT_LLM_KEY)
+        
+        audio_file = io.BytesIO(audio_content)
+        audio_file.name = audio.filename or "audio.webm"
+        
+        transcription = await stt.transcribe(
+            file=audio_file,
+            model="whisper-1",
+            response_format="json",
+            language=language if language != "auto" else None
+        )
+        
+        user_text = transcription.text
+        logger.info(f"Transcribed: {user_text}")
+        
+        # Step 2: Get AI response
+        chat_request = ChatRequest(
+            message=user_text,
+            session_id=session_id,
+            include_system_context=include_system_context,
+            language=language
+        )
+        
+        chat_response = await send_message(chat_request)
+        
+        # Step 3: Synthesize response
+        tts = OpenAITextToSpeech(api_key=EMERGENT_LLM_KEY)
+        
+        # Truncate response for TTS if too long (max 4096 chars)
+        tts_text = chat_response.response[:4000] if len(chat_response.response) > 4000 else chat_response.response
+        
+        audio_base64 = await tts.generate_speech_base64(
+            text=tts_text,
+            model="tts-1",
+            voice=voice,
+            speed=1.0,
+            response_format="mp3"
+        )
+        
+        return VoiceChatResponse(
+            text_response=chat_response.response,
+            audio_base64=audio_base64,
+            session_id=chat_response.session_id,
+            message_id=chat_response.message_id
+        )
+        
+    except Exception as e:
+        logger.error(f"Voice chat error: {e}")
+        raise HTTPException(status_code=500, detail=f"Voice chat failed: {str(e)}")
 
 # ==================== TICKET ROUTES ====================
 
@@ -568,7 +985,7 @@ async def delete_ticket(ticket_id: str, current_user: dict = Depends(get_current
 
 @api_router.get("/")
 async def root():
-    return {"message": "ITGenie API is running", "version": "1.0.0"}
+    return {"message": "ITGenie API is running", "version": "2.0.0"}
 
 @api_router.get("/health")
 async def health_check():
@@ -580,6 +997,8 @@ api_router.include_router(chat_router)
 api_router.include_router(company_router)
 api_router.include_router(knowledge_router)
 api_router.include_router(tickets_router)
+api_router.include_router(voice_router)
+api_router.include_router(system_router)
 
 app.include_router(api_router)
 
