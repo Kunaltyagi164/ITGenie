@@ -139,6 +139,8 @@ export default function AnimatedRobotLogo({ size = 40, className = '' }) {
         <motion.rect
           x="35"
           y="58"
+          width="30"
+          height="8"
           rx="3"
           fill="#1e1b4b"
           animate={{ 
@@ -155,6 +157,8 @@ export default function AnimatedRobotLogo({ size = 40, className = '' }) {
         <motion.rect
           x="37"
           y="60"
+          width="26"
+          height="4"
           rx="2"
           fill="#6366f1"
           animate={{ 
