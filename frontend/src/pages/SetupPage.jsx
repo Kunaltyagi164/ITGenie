@@ -1,16 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
   Building2, Globe, Mail, Phone, Sparkles, MessageSquare, 
   Palette, ArrowRight, Check, Download, Shield, Users, 
-  Cpu, Bot, Headphones, Settings, ChevronRight
+  Cpu, Bot, Headphones, Settings, ChevronRight, Monitor, Terminal
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Textarea } from '../components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../components/ui/dialog';
 import { toast } from 'sonner';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
@@ -20,6 +21,7 @@ export default function SetupPage() {
   const [step, setStep] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [existingSettings, setExistingSettings] = useState(null);
+  const [showDownloadModal, setShowDownloadModal] = useState(false);
   
   const [formData, setFormData] = useState({
     company_name: '',
@@ -136,15 +138,28 @@ export default function SetupPage() {
             </div>
           </div>
           
-          {existingSettings && (
-            <Button
-              variant="outline"
-              onClick={() => navigate('/')}
-              className="gap-2"
-            >
-              Go to App <ChevronRight className="w-4 h-4" />
-            </Button>
-          )}
+          <div className="flex items-center gap-3">
+            {existingSettings && (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => setShowDownloadModal(true)}
+                  className="gap-2"
+                  data-testid="download-clients-btn"
+                >
+                  <Download className="w-4 h-4" />
+                  Download Clients
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => navigate('/')}
+                  className="gap-2"
+                >
+                  Go to App <ChevronRight className="w-4 h-4" />
+                </Button>
+              </>
+            )}
+          </div>
         </div>
       </header>
 
@@ -465,6 +480,16 @@ export default function SetupPage() {
                 <Settings className="w-5 h-5" />
                 Admin Dashboard
               </Button>
+
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => setShowDownloadModal(true)}
+                className="gap-2"
+              >
+                <Download className="w-5 h-5" />
+                Download Clients
+              </Button>
             </div>
 
             <p className="mt-6 text-sm text-slate-500">
@@ -473,6 +498,100 @@ export default function SetupPage() {
           </motion.div>
         )}
       </main>
+
+      {/* Download Clients Modal */}
+      <Dialog open={showDownloadModal} onOpenChange={setShowDownloadModal}>
+        <DialogContent className="sm:max-w-lg" data-testid="download-modal">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Download className="w-5 h-5 text-indigo-500" />
+              Download Client Applications
+            </DialogTitle>
+            <DialogDescription>
+              Download ITGenie client for your employees' computers
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="py-6 space-y-4">
+            {/* Windows Client */}
+            <Card className="border-slate-200 dark:border-slate-700">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-lg bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center">
+                      <Monitor className="w-6 h-6 text-blue-600" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-slate-900 dark:text-white">Windows Client</h3>
+                      <p className="text-sm text-slate-500">Windows 10/11 (64-bit)</p>
+                    </div>
+                  </div>
+                  <Button variant="outline" disabled className="gap-2">
+                    <Download className="w-4 h-4" />
+                    Coming Soon
+                  </Button>
+                </div>
+                <p className="mt-3 text-xs text-slate-500">
+                  Windows EXE installer will be available soon. You can add your custom EXE file later.
+                </p>
+              </CardContent>
+            </Card>
+
+            {/* Linux Client */}
+            <Card className="border-slate-200 dark:border-slate-700 border-indigo-500/50">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-lg bg-orange-100 dark:bg-orange-900/50 flex items-center justify-center">
+                      <Terminal className="w-6 h-6 text-orange-600" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-slate-900 dark:text-white">Linux Client</h3>
+                      <p className="text-sm text-slate-500">Ubuntu, Debian, Fedora, etc.</p>
+                    </div>
+                  </div>
+                  <a 
+                    href="/itgenie-client-linux.tar.gz"
+                    download
+                    className="inline-flex"
+                  >
+                    <Button className="bg-indigo-600 hover:bg-indigo-700 gap-2" data-testid="download-linux-btn">
+                      <Download className="w-4 h-4" />
+                      Download
+                    </Button>
+                  </a>
+                </div>
+                <p className="mt-3 text-xs text-slate-500">
+                  Ready-to-run Linux application. Extract and run <code className="bg-slate-100 dark:bg-slate-800 px-1 rounded">./itgenie-client</code>
+                </p>
+              </CardContent>
+            </Card>
+
+            {/* Server URL Info */}
+            <div className="bg-slate-100 dark:bg-slate-800 rounded-lg p-4">
+              <h4 className="text-sm font-medium text-slate-900 dark:text-white mb-2">Server Configuration</h4>
+              <p className="text-xs text-slate-500 mb-2">
+                Client applications will connect to this admin server:
+              </p>
+              <code className="block bg-white dark:bg-slate-900 px-3 py-2 rounded text-sm font-mono text-indigo-600 dark:text-indigo-400">
+                {API_URL}
+              </code>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowDownloadModal(false)}>
+              Close
+            </Button>
+            <Link to="/admin/users">
+              <Button className="bg-indigo-600 hover:bg-indigo-700 gap-2">
+                <Users className="w-4 h-4" />
+                Manage Users
+              </Button>
+            </Link>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Footer */}
       <footer className="border-t border-slate-200/50 dark:border-slate-800/50 mt-auto">

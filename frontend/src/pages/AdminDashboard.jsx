@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Routes, Route, Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
   Settings, Database, Ticket, LogOut, Menu, X, Sparkles, 
   Building2, Globe, Mail, Phone, MessageSquare, Palette,
   Plus, Trash2, ExternalLink, Search, RefreshCw, FileText,
-  CheckCircle, Clock, AlertCircle, XCircle
+  CheckCircle, Clock, AlertCircle, XCircle, Users, Upload, Link as LinkIcon, Bell
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -18,8 +18,12 @@ import { ScrollArea } from '../components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table';
+import { Switch } from '../components/ui/switch';
 import { useAuth } from '../App';
 import { toast } from 'sonner';
+import UserManagement from './UserManagement';
+import TicketManagementPage from './TicketManagementPage';
+import AnimatedRobotLogo from '../components/AnimatedRobotLogo';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -36,6 +40,7 @@ export default function AdminDashboard() {
 
   const navItems = [
     { path: '/admin/dashboard', icon: Settings, label: 'Company Settings' },
+    { path: '/admin/users', icon: Users, label: 'User Management' },
     { path: '/admin/knowledge', icon: Database, label: 'Knowledge Base' },
     { path: '/admin/tickets', icon: Ticket, label: 'Support Tickets' },
   ];
@@ -140,8 +145,9 @@ export default function AdminDashboard() {
         <main className="flex-1 p-4 lg:p-8">
           <Routes>
             <Route path="/dashboard" element={<CompanySettingsPage token={token} />} />
+            <Route path="/users" element={<UserManagement token={token} />} />
             <Route path="/knowledge" element={<KnowledgeBasePage token={token} />} />
-            <Route path="/tickets" element={<TicketsPage token={token} />} />
+            <Route path="/tickets" element={<TicketManagementPage token={token} />} />
             <Route path="*" element={<CompanySettingsPage token={token} />} />
           </Routes>
         </main>
@@ -155,10 +161,18 @@ function CompanySettingsPage({ token }) {
   const [settings, setSettings] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [logoMode, setLogoMode] = useState('default'); // 'default', 'url', 'upload'
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     fetchSettings();
   }, []);
+
+  useEffect(() => {
+    if (settings?.company_logo) {
+      setLogoMode('url');
+    }
+  }, [settings?.company_logo]);
 
   const fetchSettings = async () => {
     try {
@@ -200,6 +214,29 @@ function CompanySettingsPage({ token }) {
     }
   };
 
+  const handleImageUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error('Image size must be less than 5MB');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setSettings(prev => ({ ...prev, company_logo: reader.result }));
+        setLogoMode('upload');
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleLogoModeChange = (mode) => {
+    setLogoMode(mode);
+    if (mode === 'default') {
+      setSettings(prev => ({ ...prev, company_logo: null }));
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -227,6 +264,7 @@ function CompanySettingsPage({ token }) {
           <TabsTrigger value="general">General</TabsTrigger>
           <TabsTrigger value="chatbot">Chatbot</TabsTrigger>
           <TabsTrigger value="appearance">Appearance</TabsTrigger>
+          <TabsTrigger value="notifications">Notifications</TabsTrigger>
         </TabsList>
 
         <TabsContent value="general">
@@ -298,15 +336,90 @@ function CompanySettingsPage({ token }) {
                   </div>
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="company_logo">Logo URL</Label>
-                <Input
-                  id="company_logo"
-                  value={settings?.company_logo || ''}
-                  onChange={(e) => setSettings(prev => ({ ...prev, company_logo: e.target.value }))}
-                  placeholder="https://example.com/logo.png"
-                  data-testid="company-logo-input"
-                />
+
+              {/* Logo Section */}
+              <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-700">
+                <Label className="text-base font-semibold">Company Logo</Label>
+                
+                {/* Logo Preview */}
+                <div className="flex items-center gap-6">
+                  <div className="w-20 h-20 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden border-2 border-dashed border-slate-300 dark:border-slate-600">
+                    {logoMode === 'default' || !settings?.company_logo ? (
+                      <AnimatedRobotLogo size={60} />
+                    ) : (
+                      <img 
+                        src={settings.company_logo} 
+                        alt="Company Logo" 
+                        className="w-full h-full object-cover"
+                        onError={() => {
+                          toast.error('Failed to load logo image');
+                          handleLogoModeChange('default');
+                        }}
+                      />
+                    )}
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm text-slate-500 mb-3">
+                      Choose how to set your company logo
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant={logoMode === 'default' ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => handleLogoModeChange('default')}
+                        className="gap-2"
+                        data-testid="logo-default-btn"
+                      >
+                        <Sparkles className="w-4 h-4" />
+                        Animated Robot
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={logoMode === 'url' ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => setLogoMode('url')}
+                        className="gap-2"
+                        data-testid="logo-url-btn"
+                      >
+                        <LinkIcon className="w-4 h-4" />
+                        URL
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={logoMode === 'upload' ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="gap-2"
+                        data-testid="logo-upload-btn"
+                      >
+                        <Upload className="w-4 h-4" />
+                        Upload
+                      </Button>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleImageUpload}
+                        className="hidden"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* URL Input */}
+                {logoMode === 'url' && (
+                  <div className="space-y-2">
+                    <Label htmlFor="company_logo">Logo URL</Label>
+                    <Input
+                      id="company_logo"
+                      value={settings?.company_logo || ''}
+                      onChange={(e) => setSettings(prev => ({ ...prev, company_logo: e.target.value }))}
+                      placeholder="https://example.com/logo.png"
+                      data-testid="company-logo-input"
+                    />
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -376,6 +489,98 @@ function CompanySettingsPage({ token }) {
                     value={settings?.primary_color || '#6366f1'}
                     onChange={(e) => setSettings(prev => ({ ...prev, primary_color: e.target.value }))}
                     className="w-32 font-mono"
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="notifications">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Bell className="w-5 h-5 text-indigo-500" />
+                Ticket Notifications
+              </CardTitle>
+              <CardDescription>
+                Configure how you receive notifications for new support tickets
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-4">
+                <Label className="text-base">Notification Method</Label>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card 
+                    className={`cursor-pointer transition-all ${
+                      settings?.ticket_notification_mode === 'local' 
+                        ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20' 
+                        : 'hover:border-slate-400'
+                    }`}
+                    onClick={() => setSettings(prev => ({ ...prev, ticket_notification_mode: 'local' }))}
+                  >
+                    <CardContent className="pt-4">
+                      <div className="flex items-start gap-3">
+                        <div className="w-10 h-10 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center">
+                          <Bell className="w-5 h-5 text-indigo-600" />
+                        </div>
+                        <div>
+                          <h4 className="font-medium text-slate-900 dark:text-white">In-App Only</h4>
+                          <p className="text-sm text-slate-500">View tickets in the admin dashboard</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  <Card 
+                    className={`cursor-pointer transition-all ${
+                      settings?.ticket_notification_mode === 'email' 
+                        ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20' 
+                        : 'hover:border-slate-400'
+                    }`}
+                    onClick={() => setSettings(prev => ({ ...prev, ticket_notification_mode: 'email' }))}
+                  >
+                    <CardContent className="pt-4">
+                      <div className="flex items-start gap-3">
+                        <div className="w-10 h-10 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center">
+                          <Mail className="w-5 h-5 text-indigo-600" />
+                        </div>
+                        <div>
+                          <h4 className="font-medium text-slate-900 dark:text-white">Email + In-App</h4>
+                          <p className="text-sm text-slate-500">Get email alerts for new tickets</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+
+              {settings?.ticket_notification_mode === 'email' && (
+                <div className="space-y-2 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
+                  <Label htmlFor="ticket_notification_email">Notification Email Address</Label>
+                  <Input
+                    id="ticket_notification_email"
+                    type="email"
+                    value={settings?.ticket_notification_email || ''}
+                    onChange={(e) => setSettings(prev => ({ ...prev, ticket_notification_email: e.target.value }))}
+                    placeholder="it-team@company.com"
+                    data-testid="notification-email-input"
+                  />
+                  <p className="text-xs text-slate-500">
+                    Email notifications will be sent to this address when new tickets are created.
+                  </p>
+                </div>
+              )}
+
+              <div className="pt-4 border-t border-slate-200 dark:border-slate-700">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label className="text-base">Auto-Assign Tickets</Label>
+                    <p className="text-sm text-slate-500">Automatically assign new tickets to a default admin</p>
+                  </div>
+                  <Switch
+                    checked={settings?.ticket_auto_assign || false}
+                    onCheckedChange={(checked) => setSettings(prev => ({ ...prev, ticket_auto_assign: checked }))}
+                    data-testid="auto-assign-switch"
                   />
                 </div>
               </div>
@@ -733,339 +938,6 @@ function KnowledgeBasePage({ token }) {
             </Button>
           </DialogFooter>
         </DialogContent>
-      </Dialog>
-    </div>
-  );
-}
-
-// Tickets Page
-function TicketsPage({ token }) {
-  const [tickets, setTickets] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [selectedTicket, setSelectedTicket] = useState(null);
-  const [filterStatus, setFilterStatus] = useState('all');
-
-  useEffect(() => {
-    fetchTickets();
-  }, []);
-
-  const fetchTickets = async () => {
-    try {
-      const response = await fetch(`${API_URL}/api/tickets/`);
-      if (response.ok) {
-        const data = await response.json();
-        setTickets(data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch tickets:', error);
-      toast.error('Failed to load tickets');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const updateTicketStatus = async (ticketId, newStatus) => {
-    try {
-      const response = await fetch(`${API_URL}/api/tickets/${ticketId}`, {
-        method: 'PUT',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ status: newStatus })
-      });
-
-      if (response.ok) {
-        toast.success('Ticket updated');
-        fetchTickets();
-        setSelectedTicket(null);
-      } else {
-        throw new Error('Failed to update');
-      }
-    } catch (error) {
-      console.error('Update error:', error);
-      toast.error('Failed to update ticket');
-    }
-  };
-
-  const deleteTicket = async (ticketId) => {
-    try {
-      const response = await fetch(`${API_URL}/api/tickets/${ticketId}`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      if (response.ok) {
-        toast.success('Ticket deleted');
-        fetchTickets();
-        setSelectedTicket(null);
-      } else {
-        throw new Error('Failed to delete');
-      }
-    } catch (error) {
-      console.error('Delete error:', error);
-      toast.error('Failed to delete ticket');
-    }
-  };
-
-  const getStatusIcon = (status) => {
-    switch (status) {
-      case 'open': return <AlertCircle className="w-4 h-4 text-amber-500" />;
-      case 'in_progress': return <Clock className="w-4 h-4 text-blue-500" />;
-      case 'resolved': return <CheckCircle className="w-4 h-4 text-green-500" />;
-      case 'closed': return <XCircle className="w-4 h-4 text-slate-500" />;
-      default: return null;
-    }
-  };
-
-  const getStatusBadge = (status) => {
-    const variants = {
-      open: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
-      in_progress: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
-      resolved: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
-      closed: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-400'
-    };
-    return variants[status] || variants.open;
-  };
-
-  const getPriorityBadge = (priority) => {
-    const variants = {
-      low: 'bg-slate-100 text-slate-600',
-      medium: 'bg-blue-100 text-blue-600',
-      high: 'bg-orange-100 text-orange-600',
-      urgent: 'bg-red-100 text-red-600'
-    };
-    return variants[priority] || variants.medium;
-  };
-
-  const filteredTickets = filterStatus === 'all' 
-    ? tickets 
-    : tickets.filter(t => t.status === filterStatus);
-
-  return (
-    <div className="max-w-6xl mx-auto" data-testid="tickets-page">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-        <div>
-          <h1 className="font-display text-2xl lg:text-3xl font-bold text-slate-900 dark:text-white mb-2">
-            Support Tickets
-          </h1>
-          <p className="text-slate-600 dark:text-slate-400">
-            Manage IT support requests from users
-          </p>
-        </div>
-        <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="w-40" data-testid="filter-status-select">
-            <SelectValue placeholder="Filter by status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Tickets</SelectItem>
-            <SelectItem value="open">Open</SelectItem>
-            <SelectItem value="in_progress">In Progress</SelectItem>
-            <SelectItem value="resolved">Resolved</SelectItem>
-            <SelectItem value="closed">Closed</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
-                <AlertCircle className="w-5 h-5 text-amber-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-slate-900 dark:text-white">
-                  {tickets.filter(t => t.status === 'open').length}
-                </p>
-                <p className="text-sm text-slate-500">Open</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
-                <Clock className="w-5 h-5 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-slate-900 dark:text-white">
-                  {tickets.filter(t => t.status === 'in_progress').length}
-                </p>
-                <p className="text-sm text-slate-500">In Progress</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                <CheckCircle className="w-5 h-5 text-green-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-slate-900 dark:text-white">
-                  {tickets.filter(t => t.status === 'resolved').length}
-                </p>
-                <p className="text-sm text-slate-500">Resolved</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                <FileText className="w-5 h-5 text-slate-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-slate-900 dark:text-white">
-                  {tickets.length}
-                </p>
-                <p className="text-sm text-slate-500">Total</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Tickets Table */}
-      {isLoading ? (
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-pulse flex flex-col items-center gap-4">
-            <div className="w-12 h-12 rounded-full bg-indigo-500/20" />
-            <span className="text-slate-500">Loading tickets...</span>
-          </div>
-        </div>
-      ) : filteredTickets.length === 0 ? (
-        <Card className="text-center py-12">
-          <CardContent>
-            <Ticket className="w-12 h-12 mx-auto text-slate-300 dark:text-slate-600 mb-4" />
-            <h3 className="font-medium text-slate-900 dark:text-white mb-2">No tickets found</h3>
-            <p className="text-slate-500">
-              {filterStatus !== 'all' ? 'Try changing the filter' : 'No support tickets have been created yet'}
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Title</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Priority</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Created</TableHead>
-                <TableHead className="w-[100px]">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredTickets.map((ticket) => (
-                <TableRow 
-                  key={ticket.id} 
-                  className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                  onClick={() => setSelectedTicket(ticket)}
-                  data-testid={`ticket-row-${ticket.id}`}
-                >
-                  <TableCell className="font-medium">
-                    <div className="flex items-center gap-2">
-                      {getStatusIcon(ticket.status)}
-                      <span className="truncate max-w-[200px]">{ticket.title}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="capitalize">{ticket.category}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${getPriorityBadge(ticket.priority)}`}>
-                      {ticket.priority}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${getStatusBadge(ticket.status)}`}>
-                      {ticket.status.replace('_', ' ')}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-slate-500">
-                    {new Date(ticket.created_at).toLocaleDateString()}
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        deleteTicket(ticket.id);
-                      }}
-                      className="text-slate-400 hover:text-red-500"
-                      data-testid={`delete-ticket-${ticket.id}`}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
-      )}
-
-      {/* Ticket Detail Modal */}
-      <Dialog open={!!selectedTicket} onOpenChange={() => setSelectedTicket(null)}>
-        {selectedTicket && (
-          <DialogContent className="max-w-lg" data-testid="ticket-detail-modal">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                {getStatusIcon(selectedTicket.status)}
-                {selectedTicket.title}
-              </DialogTitle>
-              <DialogDescription>
-                Ticket ID: <span className="font-mono">{selectedTicket.id.slice(0, 8)}</span>
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="flex gap-2">
-                <Badge variant="outline" className="capitalize">{selectedTicket.category}</Badge>
-                <span className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${getPriorityBadge(selectedTicket.priority)}`}>
-                  {selectedTicket.priority}
-                </span>
-              </div>
-              <div>
-                <Label className="text-sm text-slate-500">Description</Label>
-                <p className="mt-1 text-slate-700 dark:text-slate-300">{selectedTicket.description}</p>
-              </div>
-              {selectedTicket.user_email && (
-                <div>
-                  <Label className="text-sm text-slate-500">User Email</Label>
-                  <p className="mt-1 text-slate-700 dark:text-slate-300">{selectedTicket.user_email}</p>
-                </div>
-              )}
-              <div>
-                <Label className="text-sm text-slate-500">Update Status</Label>
-                <Select
-                  value={selectedTicket.status}
-                  onValueChange={(value) => updateTicketStatus(selectedTicket.id, value)}
-                >
-                  <SelectTrigger className="mt-1" data-testid="update-status-select">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="open">Open</SelectItem>
-                    <SelectItem value="in_progress">In Progress</SelectItem>
-                    <SelectItem value="resolved">Resolved</SelectItem>
-                    <SelectItem value="closed">Closed</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setSelectedTicket(null)}>Close</Button>
-            </DialogFooter>
-          </DialogContent>
-        )}
       </Dialog>
     </div>
   );

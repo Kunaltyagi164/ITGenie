@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Send, Ticket, Moon, Sun, Menu, Sparkles, MessageSquare, 
   Activity, Cpu, HardDrive, Wifi, WifiOff, Globe, 
-  Wrench, Shield, HelpCircle, RefreshCw, Settings
+  Wrench, Shield, HelpCircle, RefreshCw, Settings, List
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -21,6 +21,8 @@ import VoiceAssistant from '../components/VoiceAssistant';
 import DraggableVoiceButton from '../components/DraggableVoiceButton';
 import SystemStatusBar from '../components/SystemStatusBar';
 import ITContactFooter from '../components/ITContactFooter';
+import AnimatedRobotLogo from '../components/AnimatedRobotLogo';
+import MyTicketsPage from './MyTicketsPage';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -48,6 +50,9 @@ export default function ChatPage() {
   const [systemStatus, setSystemStatus] = useState(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState('en');
+  const [showMyTickets, setShowMyTickets] = useState(false);
+  const [clientUserId] = useState(() => localStorage.getItem('itgenie_client_user_id') || `guest_${Date.now()}`);
+  const [clientUserName] = useState(() => localStorage.getItem('itgenie_client_user_name') || 'Guest User');
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -194,11 +199,17 @@ export default function ChatPage() {
       const response = await fetch(`${API_URL}/api/tickets/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...ticketForm, chat_session_id: sessionId })
+        body: JSON.stringify({ 
+          ...ticketForm, 
+          chat_session_id: sessionId,
+          user_id: clientUserId,
+          user_name: clientUserName || ticketForm.user_email?.split('@')[0]
+        })
       });
 
       if (response.ok) {
-        toast.success('Support ticket created successfully!');
+        const ticket = await response.json();
+        toast.success(`Ticket ${ticket.ticket_number} created successfully!`);
         setShowTicketModal(false);
         setTicketForm({ title: '', description: '', category: 'general', priority: 'medium', user_email: '' });
       } else {
@@ -223,11 +234,7 @@ export default function ChatPage() {
     if (companySettings?.company_logo) {
       return <img src={companySettings.company_logo} alt="Logo" className="w-8 h-8 rounded-lg object-cover" />;
     }
-    return (
-      <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-md">
-        <Sparkles className="w-4 h-4 text-white" />
-      </div>
-    );
+    return <AnimatedRobotLogo size={32} />;
   };
 
   return (
@@ -317,6 +324,17 @@ export default function ChatPage() {
                 <Settings className="w-5 h-5" />
               </Button>
             </Link>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowMyTickets(true)}
+              className="hidden sm:flex items-center gap-2 border-slate-200 dark:border-slate-700"
+              data-testid="my-tickets-btn"
+            >
+              <List className="w-4 h-4" />
+              <span>My Tickets</span>
+            </Button>
 
             <Button
               variant="outline"
@@ -571,6 +589,17 @@ export default function ChatPage() {
               Create Ticket
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* My Tickets Modal */}
+      <Dialog open={showMyTickets} onOpenChange={setShowMyTickets}>
+        <DialogContent className="max-w-4xl max-h-[90vh] p-0 overflow-hidden" data-testid="my-tickets-modal">
+          <MyTicketsPage 
+            userId={clientUserId}
+            userName={clientUserName}
+            onBack={() => setShowMyTickets(false)}
+          />
         </DialogContent>
       </Dialog>
 

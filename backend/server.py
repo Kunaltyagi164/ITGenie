@@ -53,6 +53,7 @@ knowledge_router = APIRouter(prefix="/knowledge", tags=["Knowledge Base"])
 tickets_router = APIRouter(prefix="/tickets", tags=["Support Tickets"])
 voice_router = APIRouter(prefix="/voice", tags=["Voice Assistant"])
 system_router = APIRouter(prefix="/system", tags=["System Analysis"])
+users_router = APIRouter(prefix="/users", tags=["User Management"])
 
 security = HTTPBearer()
 
@@ -84,6 +85,37 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
     user: UserResponse
 
+# Employee User Models (for client app users)
+class EmployeeCreate(BaseModel):
+    email: EmailStr
+    password: str
+    name: str
+    department: Optional[str] = None
+    employee_id: Optional[str] = None
+
+class EmployeeUpdate(BaseModel):
+    name: Optional[str] = None
+    department: Optional[str] = None
+    employee_id: Optional[str] = None
+    is_active: Optional[bool] = None
+
+class EmployeeResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    email: str
+    name: str
+    department: Optional[str] = None
+    employee_id: Optional[str] = None
+    role: str = "employee"
+    is_active: bool = True
+    created_at: datetime
+
+class EmployeeLoginResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: EmployeeResponse
+    company: Dict[str, Any]
+
 class CompanySettings(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
@@ -96,6 +128,11 @@ class CompanySettings(BaseModel):
     chatbot_greeting: str = "Hello! I'm your IT Support assistant. How can I help you today?"
     it_workflows: List[str] = []
     primary_color: str = "#6366f1"
+    # Ticket settings
+    ticket_notification_mode: str = "local"  # "local" or "email"
+    ticket_notification_email: Optional[str] = None
+    ticket_auto_assign: bool = False
+    ticket_default_assignee: Optional[str] = None
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class CompanySettingsUpdate(BaseModel):
@@ -108,6 +145,10 @@ class CompanySettingsUpdate(BaseModel):
     chatbot_greeting: Optional[str] = None
     it_workflows: Optional[List[str]] = None
     primary_color: Optional[str] = None
+    ticket_notification_mode: Optional[str] = None
+    ticket_notification_email: Optional[str] = None
+    ticket_auto_assign: Optional[bool] = None
+    ticket_default_assignee: Optional[str] = None
 
 class KnowledgeEntry(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -137,22 +178,49 @@ class ChatRequest(BaseModel):
     session_id: Optional[str] = None
     include_system_context: bool = False
     language: str = "en"
+    user_id: Optional[str] = None  # For client app users
 
 class ChatResponse(BaseModel):
     response: str
     session_id: str
     message_id: str
+    ticket_created: Optional[Dict[str, Any]] = None  # Auto-created ticket info
+
+# Enhanced Ticket Models
+class TicketNote(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    author_id: str
+    author_name: str
+    author_role: str  # "admin" or "employee"
+    content: str
+    is_internal: bool = False  # Internal notes visible only to admins
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class TicketHistory(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    action: str  # "created", "status_changed", "assigned", "note_added", "priority_changed"
+    details: str
+    performed_by: str
+    performed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class SupportTicket(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    ticket_number: Optional[str] = None  # Human-readable ticket number like TKT-0001
     title: str
     description: str
     category: str = "general"
     priority: str = "medium"
-    status: str = "open"
+    status: str = "open"  # open, in_progress, pending, resolved, closed
+    user_id: Optional[str] = None  # Employee who created the ticket
     user_email: Optional[str] = None
+    user_name: Optional[str] = None
+    assigned_to: Optional[str] = None  # Admin assigned to handle
+    assigned_to_name: Optional[str] = None
     chat_session_id: Optional[str] = None
+    resolution: Optional[str] = None  # Resolution details when closed
+    notes: List[Dict[str, Any]] = []
+    history: List[Dict[str, Any]] = []
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
@@ -162,6 +230,8 @@ class TicketCreate(BaseModel):
     category: str = "general"
     priority: str = "medium"
     user_email: Optional[str] = None
+    user_name: Optional[str] = None
+    user_id: Optional[str] = None
     chat_session_id: Optional[str] = None
 
 class TicketUpdate(BaseModel):
@@ -170,6 +240,19 @@ class TicketUpdate(BaseModel):
     category: Optional[str] = None
     priority: Optional[str] = None
     status: Optional[str] = None
+    assigned_to: Optional[str] = None
+    assigned_to_name: Optional[str] = None
+    resolution: Optional[str] = None
+
+class TicketNoteCreate(BaseModel):
+    content: str
+    is_internal: bool = False
+
+class TicketSettings(BaseModel):
+    notification_mode: str = "local"  # "local" or "email"
+    notification_email: Optional[str] = None
+    auto_assign: bool = False
+    default_assignee: Optional[str] = None
 
 class WebsiteExtractRequest(BaseModel):
     url: str
@@ -926,47 +1009,193 @@ async def voice_chat(
 
 # ==================== TICKET ROUTES ====================
 
+async def generate_ticket_number():
+    """Generate a human-readable ticket number"""
+    count = await db.support_tickets.count_documents({})
+    return f"TKT-{str(count + 1).zfill(4)}"
+
+async def add_ticket_history(ticket_id: str, action: str, details: str, performed_by: str):
+    """Add history entry to a ticket"""
+    history_entry = {
+        "id": str(uuid.uuid4()),
+        "action": action,
+        "details": details,
+        "performed_by": performed_by,
+        "performed_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.support_tickets.update_one(
+        {"id": ticket_id},
+        {"$push": {"history": history_entry}}
+    )
+
 @tickets_router.get("/", response_model=List[SupportTicket])
-async def list_tickets():
-    tickets = await db.support_tickets.find({}, {"_id": 0}).sort("created_at", -1).to_list(1000)
+async def list_tickets(user_id: Optional[str] = None):
+    """List all tickets, optionally filtered by user_id for clients"""
+    query = {}
+    if user_id:
+        query["user_id"] = user_id
+    
+    tickets = await db.support_tickets.find(query, {"_id": 0}).sort("created_at", -1).to_list(1000)
     for ticket in tickets:
         if isinstance(ticket.get('created_at'), str):
             ticket['created_at'] = datetime.fromisoformat(ticket['created_at'])
         if isinstance(ticket.get('updated_at'), str):
             ticket['updated_at'] = datetime.fromisoformat(ticket['updated_at'])
+        # Ensure lists exist
+        if 'notes' not in ticket:
+            ticket['notes'] = []
+        if 'history' not in ticket:
+            ticket['history'] = []
+    return tickets
+
+@tickets_router.get("/my-tickets")
+async def get_my_tickets(user_id: str):
+    """Get tickets for a specific user (client endpoint)"""
+    tickets = await db.support_tickets.find(
+        {"user_id": user_id}, 
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    
+    for ticket in tickets:
+        if isinstance(ticket.get('created_at'), str):
+            ticket['created_at'] = datetime.fromisoformat(ticket['created_at'])
+        if isinstance(ticket.get('updated_at'), str):
+            ticket['updated_at'] = datetime.fromisoformat(ticket['updated_at'])
+        # Filter out internal notes for clients
+        ticket['notes'] = [n for n in ticket.get('notes', []) if not n.get('is_internal', False)]
+    
     return tickets
 
 @tickets_router.post("/", response_model=SupportTicket)
 async def create_ticket(ticket_data: TicketCreate):
+    """Create a new support ticket"""
+    ticket_number = await generate_ticket_number()
+    
+    # Get company settings for auto-assign
+    company = await get_company_settings()
+    assigned_to = None
+    assigned_to_name = None
+    if company.get('ticket_auto_assign') and company.get('ticket_default_assignee'):
+        assigned_to = company['ticket_default_assignee']
+        # Get assignee name
+        admin = await db.users.find_one({"id": assigned_to}, {"_id": 0})
+        if admin:
+            assigned_to_name = admin.get('name')
+    
     ticket = SupportTicket(
+        ticket_number=ticket_number,
         title=ticket_data.title,
         description=ticket_data.description,
         category=ticket_data.category,
         priority=ticket_data.priority,
+        user_id=ticket_data.user_id,
         user_email=ticket_data.user_email,
-        chat_session_id=ticket_data.chat_session_id
+        user_name=ticket_data.user_name,
+        chat_session_id=ticket_data.chat_session_id,
+        assigned_to=assigned_to,
+        assigned_to_name=assigned_to_name,
+        notes=[],
+        history=[{
+            "id": str(uuid.uuid4()),
+            "action": "created",
+            "details": f"Ticket {ticket_number} created",
+            "performed_by": ticket_data.user_name or ticket_data.user_email or "System",
+            "performed_at": datetime.now(timezone.utc).isoformat()
+        }]
     )
+    
     doc = ticket.model_dump()
     doc['created_at'] = doc['created_at'].isoformat()
     doc['updated_at'] = doc['updated_at'].isoformat()
     await db.support_tickets.insert_one(doc)
+    
+    # TODO: Send email notification if configured
+    if company.get('ticket_notification_mode') == 'email' and company.get('ticket_notification_email'):
+        logger.info(f"Would send email notification to {company['ticket_notification_email']} for ticket {ticket_number}")
+    
     return ticket
+
+@tickets_router.get("/stats")
+async def get_ticket_stats():
+    """Get ticket statistics"""
+    total = await db.support_tickets.count_documents({})
+    open_count = await db.support_tickets.count_documents({"status": "open"})
+    in_progress = await db.support_tickets.count_documents({"status": "in_progress"})
+    pending = await db.support_tickets.count_documents({"status": "pending"})
+    resolved = await db.support_tickets.count_documents({"status": "resolved"})
+    closed = await db.support_tickets.count_documents({"status": "closed"})
+    
+    # Priority breakdown
+    high_priority = await db.support_tickets.count_documents({"priority": {"$in": ["high", "urgent"]}})
+    
+    return {
+        "total": total,
+        "open": open_count,
+        "in_progress": in_progress,
+        "pending": pending,
+        "resolved": resolved,
+        "closed": closed,
+        "high_priority": high_priority
+    }
 
 @tickets_router.get("/{ticket_id}", response_model=SupportTicket)
 async def get_ticket(ticket_id: str):
+    """Get a specific ticket by ID or ticket number"""
+    # Try by ID first, then by ticket number
     ticket = await db.support_tickets.find_one({"id": ticket_id}, {"_id": 0})
     if not ticket:
+        ticket = await db.support_tickets.find_one({"ticket_number": ticket_id}, {"_id": 0})
+    
+    if not ticket:
         raise HTTPException(status_code=404, detail="Ticket not found")
+    
     if isinstance(ticket.get('created_at'), str):
         ticket['created_at'] = datetime.fromisoformat(ticket['created_at'])
     if isinstance(ticket.get('updated_at'), str):
         ticket['updated_at'] = datetime.fromisoformat(ticket['updated_at'])
+    if 'notes' not in ticket:
+        ticket['notes'] = []
+    if 'history' not in ticket:
+        ticket['history'] = []
     return ticket
 
 @tickets_router.put("/{ticket_id}", response_model=SupportTicket)
 async def update_ticket(ticket_id: str, updates: TicketUpdate, current_user: dict = Depends(get_current_user)):
+    """Update a ticket (admin only)"""
+    # Get current ticket for history
+    current_ticket = await db.support_tickets.find_one({"id": ticket_id}, {"_id": 0})
+    if not current_ticket:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    
     update_data = {k: v for k, v in updates.model_dump().items() if v is not None}
     update_data['updated_at'] = datetime.now(timezone.utc).isoformat()
+    
+    # Track status changes
+    if 'status' in update_data and update_data['status'] != current_ticket.get('status'):
+        await add_ticket_history(
+            ticket_id, 
+            "status_changed",
+            f"Status changed from '{current_ticket.get('status')}' to '{update_data['status']}'",
+            current_user.get('name', current_user.get('email'))
+        )
+    
+    # Track assignment changes
+    if 'assigned_to' in update_data and update_data['assigned_to'] != current_ticket.get('assigned_to'):
+        await add_ticket_history(
+            ticket_id,
+            "assigned",
+            f"Ticket assigned to {update_data.get('assigned_to_name', 'Unknown')}",
+            current_user.get('name', current_user.get('email'))
+        )
+    
+    # Track priority changes
+    if 'priority' in update_data and update_data['priority'] != current_ticket.get('priority'):
+        await add_ticket_history(
+            ticket_id,
+            "priority_changed",
+            f"Priority changed from '{current_ticket.get('priority')}' to '{update_data['priority']}'",
+            current_user.get('name', current_user.get('email'))
+        )
     
     result = await db.support_tickets.update_one({"id": ticket_id}, {"$set": update_data})
     if result.matched_count == 0:
@@ -974,8 +1203,43 @@ async def update_ticket(ticket_id: str, updates: TicketUpdate, current_user: dic
     
     return await get_ticket(ticket_id)
 
+@tickets_router.post("/{ticket_id}/notes")
+async def add_ticket_note(ticket_id: str, note_data: TicketNoteCreate, author_id: str, author_name: str, author_role: str = "admin"):
+    """Add a note to a ticket"""
+    ticket = await db.support_tickets.find_one({"id": ticket_id}, {"_id": 0})
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    
+    note = {
+        "id": str(uuid.uuid4()),
+        "author_id": author_id,
+        "author_name": author_name,
+        "author_role": author_role,
+        "content": note_data.content,
+        "is_internal": note_data.is_internal,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.support_tickets.update_one(
+        {"id": ticket_id},
+        {
+            "$push": {"notes": note},
+            "$set": {"updated_at": datetime.now(timezone.utc).isoformat()}
+        }
+    )
+    
+    await add_ticket_history(
+        ticket_id,
+        "note_added",
+        f"{'Internal note' if note_data.is_internal else 'Note'} added by {author_name}",
+        author_name
+    )
+    
+    return {"message": "Note added", "note": note}
+
 @tickets_router.delete("/{ticket_id}")
 async def delete_ticket(ticket_id: str, current_user: dict = Depends(get_current_user)):
+    """Delete a ticket (admin only)"""
     result = await db.support_tickets.delete_one({"id": ticket_id})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Ticket not found")
@@ -991,6 +1255,232 @@ async def root():
 async def health_check():
     return {"status": "healthy", "timestamp": datetime.now(timezone.utc).isoformat()}
 
+# ==================== USER MANAGEMENT ROUTES ====================
+
+@users_router.get("/", response_model=List[EmployeeResponse])
+async def list_employees(current_user: dict = Depends(get_current_user)):
+    """List all employees (admin only)"""
+    employees = await db.employees.find({}, {"_id": 0, "password_hash": 0}).to_list(1000)
+    for emp in employees:
+        if isinstance(emp.get('created_at'), str):
+            emp['created_at'] = datetime.fromisoformat(emp['created_at'])
+    return employees
+
+@users_router.post("/", response_model=EmployeeResponse)
+async def create_employee(employee_data: EmployeeCreate, current_user: dict = Depends(get_current_user)):
+    """Create a new employee (admin only)"""
+    existing = await db.employees.find_one({"email": employee_data.email})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    employee_id = str(uuid.uuid4())
+    employee_doc = {
+        "id": employee_id,
+        "email": employee_data.email,
+        "name": employee_data.name,
+        "password_hash": hash_password(employee_data.password),
+        "department": employee_data.department,
+        "employee_id": employee_data.employee_id,
+        "role": "employee",
+        "is_active": True,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.employees.insert_one(employee_doc)
+    
+    return EmployeeResponse(
+        id=employee_id,
+        email=employee_data.email,
+        name=employee_data.name,
+        department=employee_data.department,
+        employee_id=employee_data.employee_id,
+        role="employee",
+        is_active=True,
+        created_at=datetime.fromisoformat(employee_doc["created_at"])
+    )
+
+@users_router.put("/{user_id}", response_model=EmployeeResponse)
+async def update_employee(user_id: str, updates: EmployeeUpdate, current_user: dict = Depends(get_current_user)):
+    """Update an employee (admin only)"""
+    update_data = {k: v for k, v in updates.model_dump().items() if v is not None}
+    
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No updates provided")
+    
+    result = await db.employees.update_one({"id": user_id}, {"$set": update_data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    
+    employee = await db.employees.find_one({"id": user_id}, {"_id": 0, "password_hash": 0})
+    if isinstance(employee.get('created_at'), str):
+        employee['created_at'] = datetime.fromisoformat(employee['created_at'])
+    return EmployeeResponse(**employee)
+
+@users_router.delete("/{user_id}")
+async def delete_employee(user_id: str, current_user: dict = Depends(get_current_user)):
+    """Delete an employee (admin only)"""
+    result = await db.employees.delete_one({"id": user_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    return {"message": "Employee deleted"}
+
+@users_router.post("/reset-password/{user_id}")
+async def reset_employee_password(user_id: str, new_password: str = Form(...), current_user: dict = Depends(get_current_user)):
+    """Reset an employee's password (admin only)"""
+    result = await db.employees.update_one(
+        {"id": user_id}, 
+        {"$set": {"password_hash": hash_password(new_password)}}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    return {"message": "Password reset successfully"}
+
+@users_router.post("/import-csv")
+async def import_employees_csv(file: UploadFile = File(...), current_user: dict = Depends(get_current_user)):
+    """Import employees from CSV file (admin only)
+    CSV format: email,name,password,department,employee_id
+    """
+    import csv
+    from io import StringIO
+    
+    content = await file.read()
+    content_str = content.decode('utf-8')
+    
+    reader = csv.DictReader(StringIO(content_str))
+    
+    imported = 0
+    skipped = 0
+    errors = []
+    
+    for row in reader:
+        try:
+            email = row.get('email', '').strip()
+            name = row.get('name', '').strip()
+            password = row.get('password', 'changeme123').strip()
+            department = row.get('department', '').strip() or None
+            emp_id = row.get('employee_id', '').strip() or None
+            
+            if not email or not name:
+                skipped += 1
+                continue
+            
+            # Check if already exists
+            existing = await db.employees.find_one({"email": email})
+            if existing:
+                skipped += 1
+                continue
+            
+            employee_id = str(uuid.uuid4())
+            employee_doc = {
+                "id": employee_id,
+                "email": email,
+                "name": name,
+                "password_hash": hash_password(password),
+                "department": department,
+                "employee_id": emp_id,
+                "role": "employee",
+                "is_active": True,
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+            await db.employees.insert_one(employee_doc)
+            imported += 1
+            
+        except Exception as e:
+            errors.append(str(e))
+            skipped += 1
+    
+    return {
+        "message": f"Import complete",
+        "imported": imported,
+        "skipped": skipped,
+        "errors": errors[:5] if errors else []
+    }
+
+@users_router.get("/export-csv")
+async def export_employees_csv(current_user: dict = Depends(get_current_user)):
+    """Export employees to CSV file (admin only)"""
+    import csv
+    from io import StringIO
+    
+    employees = await db.employees.find({}, {"_id": 0, "password_hash": 0}).to_list(10000)
+    
+    output = StringIO()
+    writer = csv.writer(output)
+    
+    # Header
+    writer.writerow(['email', 'name', 'department', 'employee_id', 'is_active', 'created_at'])
+    
+    # Data rows
+    for emp in employees:
+        writer.writerow([
+            emp.get('email', ''),
+            emp.get('name', ''),
+            emp.get('department', ''),
+            emp.get('employee_id', ''),
+            emp.get('is_active', True),
+            emp.get('created_at', '')
+        ])
+    
+    csv_content = output.getvalue()
+    
+    return Response(
+        content=csv_content,
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=employees.csv"}
+    )
+
+@users_router.get("/count")
+async def get_employee_count(current_user: dict = Depends(get_current_user)):
+    """Get total employee count"""
+    total = await db.employees.count_documents({})
+    active = await db.employees.count_documents({"is_active": True})
+    return {"total": total, "active": active}
+
+# ==================== CLIENT AUTH ROUTE ====================
+
+@auth_router.post("/client-login", response_model=EmployeeLoginResponse)
+async def client_login(credentials: UserLogin):
+    """Login endpoint for client application (employees)"""
+    employee = await db.employees.find_one({"email": credentials.email}, {"_id": 0})
+    if not employee:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    if not verify_password(credentials.password, employee.get("password_hash", "")):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    if not employee.get("is_active", True):
+        raise HTTPException(status_code=401, detail="Account is deactivated")
+    
+    token = create_token(employee["id"], employee["email"])
+    
+    # Get company settings
+    company_settings = await get_company_settings()
+    
+    user_response = EmployeeResponse(
+        id=employee["id"],
+        email=employee["email"],
+        name=employee["name"],
+        department=employee.get("department"),
+        employee_id=employee.get("employee_id"),
+        role="employee",
+        is_active=employee.get("is_active", True),
+        created_at=datetime.fromisoformat(employee["created_at"]) if isinstance(employee["created_at"], str) else employee["created_at"]
+    )
+    
+    return EmployeeLoginResponse(
+        access_token=token,
+        user=user_response,
+        company={
+            "name": company_settings.get("company_name"),
+            "logo": company_settings.get("company_logo"),
+            "chatbot_name": company_settings.get("chatbot_name"),
+            "chatbot_greeting": company_settings.get("chatbot_greeting"),
+            "support_email": company_settings.get("support_email"),
+            "support_phone": company_settings.get("support_phone"),
+            "company_website": company_settings.get("company_website"),
+            "primary_color": company_settings.get("primary_color")
+        }
+    )
+
 # Include all routers
 api_router.include_router(auth_router)
 api_router.include_router(chat_router)
@@ -999,6 +1489,7 @@ api_router.include_router(knowledge_router)
 api_router.include_router(tickets_router)
 api_router.include_router(voice_router)
 api_router.include_router(system_router)
+api_router.include_router(users_router)
 
 app.include_router(api_router)
 
