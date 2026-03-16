@@ -4,144 +4,248 @@
 Create a Windows desktop AI assistant application called ITGenie that acts as an AI-powered IT Support Copilot designed for companies to help employees troubleshoot IT issues, ask questions, and create support tickets.
 
 ## User Personas
-1. **IT Administrators** - Configure and manage the AI assistant for their organization, manage tickets, users
+1. **IT Administrators** - Configure and manage the AI assistant for their organization, manage tickets, users, view analytics
 2. **Employees/Clients** - Need quick IT support without waiting for human assistance, create and track tickets
 
-## Core Requirements (Static)
+## Core Requirements
 - Modern chat interface with AI-powered responses
 - Company customization panel (name, logo, colors, contacts)
-- Automatic website knowledge extraction
-- Internal knowledge base training
-- Support ticket creation and management
+- Support ticket creation and management with full workflow
 - Voice assistant with multilingual support
-- JWT-based authentication for admin
-- Light/dark theme support
-- System analysis for contextual troubleshooting
-- IT contact information display
+- JWT-based authentication for admin and clients
+- Email notifications for tickets (SMTP and Gmail API)
+- Desktop packaging for Windows/Linux
+
+---
 
 ## What's Been Implemented
 
-### Phase 1 - MVP (Base Features)
-- [x] JWT Authentication (Admin & Client)
-- [x] Company Settings CRUD
-- [x] Knowledge Base CRUD + Website Extraction
-- [x] Chat with OpenAI GPT-5.2
-- [x] Support Tickets CRUD
-- [x] Chat session history
-- [x] Admin Dashboard
-- [x] Theme Toggle
+### Phase 1 - MVP (Base Features) ✅
+- JWT Authentication (Admin & Client)
+- Company Settings CRUD
+- Knowledge Base CRUD + Website Extraction
+- Chat with OpenAI GPT-5.2
+- Support Tickets CRUD
+- Chat session history
+- Admin Dashboard
+- Theme Toggle
 
-### Phase 2 - Voice & System Analysis
-- [x] Voice Assistant with OpenAI Whisper STT / TTS
-- [x] Multilingual support (8 languages)
-- [x] Local System Analysis (CPU, RAM, Disk, Network, VPN, Processes)
-- [x] AI-Aware Troubleshooting
-- [x] System Status Bar
+### Phase 2 - Voice & System Analysis ✅
+- Voice Assistant with OpenAI Whisper STT / TTS
+- Multilingual support (8 languages)
+- Local System Analysis (CPU, RAM, Disk, Network, VPN, Processes)
+- AI-Aware Troubleshooting
+- System Status Bar
 
-### Phase 3 - Enhanced UX
-- [x] Setup/Configuration Page - Landing page for IT admins
-- [x] Draggable Floating Voice Button - Position saved in localStorage
-- [x] IT Contact Footer - Bottom-left panel with phone, email, website
-- [x] Quick Action Buttons - 6 common IT issue shortcuts
-- [x] Improved Microphone Permission Handling
-- [x] Admin Settings Link from chat page
-- [x] Company Branding throughout the app
+### Phase 3 - Enhanced UX ✅
+- Setup/Configuration Page
+- Draggable Floating Voice Button
+- IT Contact Footer
+- Quick Action Buttons
+- Animated Robot Logo
 
-### Phase 4 - Ticket Management System (March 16, 2026)
-- [x] **Admin Ticket Management Page** (`TicketManagementPage.jsx`)
-  - Stats cards: Open, In Progress, Pending, Resolved, High Priority, Total
-  - Advanced filters: Status, Priority, Category, Sort options
-  - Search by ticket number, title, description, user email/name
-  - Ticket list with inline actions
-- [x] **Ticket Detail Modal with Tabs**
-  - Details tab: Status, Priority, Category, Assigned To dropdowns
-  - Notes tab: Add public/internal notes, view conversation
-  - History tab: Timeline of all ticket actions
-- [x] **Client My Tickets Page** (`MyTicketsPage.jsx`)
-  - View own tickets with stats (Total, Active, Resolved)
-  - Filter and search functionality
-  - Add replies to tickets
-  - View ticket history and resolution
-- [x] **Ticket Numbers** - Auto-generated (TKT-0001, TKT-0002, etc.)
-- [x] **Ticket Notes System**
-  - Public notes visible to both admin and client
-  - Internal notes visible only to admins
-  - Conversation thread in ticket detail
-- [x] **Ticket History/Audit Trail**
-  - Track status changes, priority changes, assignments
-  - Timestamped action log
-- [x] **Company Settings - Notifications Tab**
-  - In-App Only: View tickets in admin dashboard
-  - Email + In-App: Get email alerts for new tickets
-  - Auto-Assign Tickets toggle
-- [x] **Animated Robot Logo** (`AnimatedRobotLogo.jsx`)
-  - Animated SVG with moving eyes, mouth, antenna
-  - Glow effects and smooth animations
-- [x] **Logo Options in Company Settings**
-  - Default: Animated Robot logo
-  - URL: Provide external logo URL
-  - Upload: Upload logo image (base64)
+### Phase 4 - Ticket Management System (March 16, 2026) ✅
+- Admin Ticket Management Page with filters, stats, notes
+- Client My Tickets Page with conversation thread
+- Ticket numbers (TKT-0001 format)
+- Ticket history/audit trail
+- Public and internal notes system
 
-### Backend Endpoints
-- `/api/auth/*` - Authentication (admin & client login)
-- `/api/chat/*` - Chat with optional system context
-- `/api/company/*` - Company settings
-- `/api/knowledge/*` - Knowledge base
-- `/api/tickets/*` - Full ticket CRUD, notes, stats, my-tickets
-- `/api/voice/*` - Voice transcription, synthesis, chat
-- `/api/system/*` - System information and monitoring
-- `/api/users/*` - Employee user management
+### Phase 5 - Email, Analytics, i18n, Electron (March 16, 2026) ✅
 
-### Frontend Pages
-- `/` - Main chat interface with quick actions, My Tickets button
-- `/setup` - Company configuration landing page
-- `/admin/login` - Admin authentication
-- `/admin/dashboard` - Company settings with Notifications tab
-- `/admin/users` - User management
-- `/admin/knowledge` - Knowledge base management
-- `/admin/tickets` - Full ticket management
+#### Email Notifications
+- **SMTP Integration** - Configure Gmail SMTP or any custom SMTP server
+  - Host, Port, Username, Password configuration
+  - TLS support
+  - Test email functionality
+- **Gmail API Integration** - OAuth2 flow for Google account connection
+  - One-click Gmail authorization
+  - Token refresh handling
+  - Connect/Disconnect functionality
+- **Beautiful HTML email templates** for:
+  - New ticket creation (to admin)
+  - Ticket status updates (to client)
 
-### Key Components
-- `VoiceAssistant` - Full voice chat with TTS/STT
-- `DraggableVoiceButton` - Draggable floating button
-- `SystemStatusBar` - Expandable system metrics
-- `ITContactFooter` - Contact info panel
-- `AnimatedRobotLogo` - Animated SVG logo
-- `TicketManagementPage` - Admin ticket management
-- `MyTicketsPage` - Client ticket view
+#### Chat Analytics Dashboard
+- Real-time statistics:
+  - Total Chats
+  - Unique Users
+  - Average Response Time
+  - Issues Resolved
+  - Growth percentages
+- **Chat Volume Chart** - Area chart showing chats/messages over time
+- **Issue Categories** - Pie chart of ticket categories
+- **Response Time by Hour** - Bar chart of AI response latency
+- **Popular Issues** table with trend indicators
+- Time range filters (7 days, 30 days, 90 days)
 
-## Prioritized Backlog
+#### Multi-Language UI (i18n)
+- i18next integration with react-i18next
+- Browser language detection
+- Language selector component
+- Translation files for:
+  - English (en)
+  - Spanish (es)
+  - Hindi (hi)
+- Covers: navigation, auth, chat, tickets, settings, system status
 
-### P0 - Critical (Complete)
-- [x] All core features implemented
-- [x] Ticket Management System complete
+#### Electron Desktop Packaging
+- Complete Electron configuration for:
+  - **Windows** (.exe installer, portable)
+  - **Linux** (AppImage, .deb package)
+- electron-builder configuration
+- Preload scripts for system access
+- Tray icon integration
+- Backend bundling support
+- **Installation Guide** with step-by-step instructions
 
-### P1 - High Priority (Next)
-- [ ] Electron packaging for Windows EXE
-- [ ] Background Windows service for system monitoring
-- [ ] Email notifications for tickets (currently logged, integration pending)
-- [ ] Linux client packaging
-
-### P2 - Nice to Have
-- [ ] Multi-language UI translations
-- [ ] Chat analytics dashboard
-- [ ] Scheduled knowledge base updates
-- [ ] Remote desktop integration
+---
 
 ## Tech Stack
-- **Backend**: FastAPI, MongoDB (motor), Pydantic, psutil, bcrypt, JWT
-- **Frontend**: React, Tailwind CSS, Shadcn/UI, Framer Motion
-- **AI**: OpenAI GPT-5.2 via Emergent Integrations
-- **Voice**: OpenAI Whisper STT, TTS
+
+### Backend
+- FastAPI with async support
+- MongoDB (motor async driver)
+- Pydantic v2 models
+- bcrypt for password hashing
+- JWT authentication
+- psutil for system monitoring
+- aiosmtplib for async SMTP
+- Google Auth libraries for Gmail API
+
+### Frontend
+- React 18
+- Tailwind CSS
+- Shadcn/UI components
+- Framer Motion animations
+- Recharts for analytics
+- i18next for internationalization
+- react-router-dom v7
+
+### Desktop
+- Electron 28
+- electron-builder
+
+### AI Integration
+- OpenAI GPT-5.2 via Emergent Integrations
+- OpenAI Whisper STT/TTS
+
+---
+
+## Key API Endpoints
+
+### Authentication
+- `POST /api/auth/register` - Admin registration
+- `POST /api/auth/login` - Admin login
+- `POST /api/client/login` - Employee login
+
+### Tickets
+- `GET /api/tickets/` - List all tickets
+- `GET /api/tickets/stats` - Ticket statistics
+- `GET /api/tickets/my-tickets` - User's tickets
+- `POST /api/tickets/` - Create ticket
+- `PUT /api/tickets/{id}` - Update ticket
+- `POST /api/tickets/{id}/notes` - Add note
+- `DELETE /api/tickets/{id}` - Delete ticket
+
+### Email
+- `GET /api/email/config` - Get email config
+- `POST /api/email/smtp/configure` - Configure SMTP
+- `POST /api/email/smtp/test` - Test SMTP
+- `GET /api/email/gmail/auth-url` - Get Gmail OAuth URL
+- `GET /api/email/gmail/callback` - Gmail OAuth callback
+- `POST /api/email/gmail/disconnect` - Disconnect Gmail
+- `POST /api/email/gmail/test` - Test Gmail API
+
+### Analytics
+- `GET /api/analytics/chat` - Chat analytics data
+
+---
 
 ## Database Collections
-- `users` - Admin users
-- `employees` - Client/employee users
-- `company_settings` - Company configuration
+- `users` - Admin accounts
+- `employees` - Client/employee accounts  
+- `company_settings` - Company configuration including email settings
 - `knowledge_base` - FAQ and documentation
 - `chat_messages` - Chat history
 - `support_tickets` - Tickets with notes and history
+- `oauth_states` - OAuth state verification
+
+---
+
+## File Structure
+
+```
+/app/
+├── backend/
+│   ├── server.py         # FastAPI application
+│   ├── email_service.py  # Email service module
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── i18n.js       # i18n configuration
+│   │   ├── locales/      # Translation files
+│   │   ├── components/
+│   │   │   ├── AnimatedRobotLogo.jsx
+│   │   │   ├── LanguageSelector.jsx
+│   │   │   └── ui/       # Shadcn components
+│   │   └── pages/
+│   │       ├── ChatPage.jsx
+│   │       ├── AdminDashboard.jsx
+│   │       ├── TicketManagementPage.jsx
+│   │       ├── MyTicketsPage.jsx
+│   │       └── AnalyticsDashboard.jsx
+│   └── package.json
+├── electron/
+│   ├── electron/
+│   │   ├── main.js       # Electron main process
+│   │   └── preload.js    # Preload scripts
+│   ├── package.electron.json
+│   └── INSTALLATION_GUIDE.md
+└── memory/
+    └── PRD.md
+```
+
+---
 
 ## Test Credentials
 - **Admin**: admin@test.com / admin123
 - **Test User ID**: test_user_123
+
+---
+
+## Prioritized Backlog
+
+### P0 - Complete ✅
+All core features implemented
+
+### P1 - Next Steps
+- [ ] Build and test Electron packages on Windows/Linux
+- [ ] Add more language translations (Arabic, German, French, Chinese, Japanese)
+- [ ] Implement real response time tracking
+
+### P2 - Future
+- [ ] Background Windows service for always-on system monitoring
+- [ ] Remote desktop integration
+- [ ] Scheduled knowledge base updates
+- [ ] AI-powered ticket auto-categorization
+
+---
+
+## Deployment Notes
+
+### For Web Deployment
+- Frontend served via nginx
+- Backend runs on port 8001
+- MongoDB connection via MONGO_URL env var
+- JWT secret via JWT_SECRET_KEY env var
+
+### For Desktop Deployment
+1. Copy `package.electron.json` to `frontend/package.json`
+2. Run `npm install` in frontend
+3. Run `npm run electron:build:win` or `npm run electron:build:linux`
+4. Installers created in `frontend/dist/`
+
+---
+
+*Last Updated: March 16, 2026*

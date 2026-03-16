@@ -5,7 +5,7 @@ import {
   Settings, Database, Ticket, LogOut, Menu, X, Sparkles, 
   Building2, Globe, Mail, Phone, MessageSquare, Palette,
   Plus, Trash2, ExternalLink, Search, RefreshCw, FileText,
-  CheckCircle, Clock, AlertCircle, XCircle, Users, Upload, Link as LinkIcon, Bell
+  CheckCircle, Clock, AlertCircle, XCircle, Users, Upload, Link as LinkIcon, Bell, BarChart3
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -23,7 +23,9 @@ import { useAuth } from '../App';
 import { toast } from 'sonner';
 import UserManagement from './UserManagement';
 import TicketManagementPage from './TicketManagementPage';
+import AnalyticsDashboard from './AnalyticsDashboard';
 import AnimatedRobotLogo from '../components/AnimatedRobotLogo';
+import LanguageSelector from '../components/LanguageSelector';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -43,6 +45,7 @@ export default function AdminDashboard() {
     { path: '/admin/users', icon: Users, label: 'User Management' },
     { path: '/admin/knowledge', icon: Database, label: 'Knowledge Base' },
     { path: '/admin/tickets', icon: Ticket, label: 'Support Tickets' },
+    { path: '/admin/analytics', icon: BarChart3, label: 'Analytics' },
   ];
 
   return (
@@ -137,7 +140,7 @@ export default function AdminDashboard() {
               <Menu className="w-6 h-6" />
             </Button>
             <span className="font-display font-semibold text-slate-900 dark:text-white">Admin Panel</span>
-            <div className="w-10" />
+            <LanguageSelector />
           </div>
         </header>
 
@@ -148,6 +151,7 @@ export default function AdminDashboard() {
             <Route path="/users" element={<UserManagement token={token} />} />
             <Route path="/knowledge" element={<KnowledgeBasePage token={token} />} />
             <Route path="/tickets" element={<TicketManagementPage token={token} />} />
+            <Route path="/analytics" element={<AnalyticsDashboard token={token} />} />
             <Route path="*" element={<CompanySettingsPage token={token} />} />
           </Routes>
         </main>
@@ -510,7 +514,7 @@ function CompanySettingsPage({ token }) {
             <CardContent className="space-y-6">
               <div className="space-y-4">
                 <Label className="text-base">Notification Method</Label>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <Card 
                     className={`cursor-pointer transition-all ${
                       settings?.ticket_notification_mode === 'local' 
@@ -526,18 +530,18 @@ function CompanySettingsPage({ token }) {
                         </div>
                         <div>
                           <h4 className="font-medium text-slate-900 dark:text-white">In-App Only</h4>
-                          <p className="text-sm text-slate-500">View tickets in the admin dashboard</p>
+                          <p className="text-sm text-slate-500">Dashboard view only</p>
                         </div>
                       </div>
                     </CardContent>
                   </Card>
                   <Card 
                     className={`cursor-pointer transition-all ${
-                      settings?.ticket_notification_mode === 'email' 
+                      settings?.ticket_notification_mode === 'smtp' 
                         ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20' 
                         : 'hover:border-slate-400'
                     }`}
-                    onClick={() => setSettings(prev => ({ ...prev, ticket_notification_mode: 'email' }))}
+                    onClick={() => setSettings(prev => ({ ...prev, ticket_notification_mode: 'smtp' }))}
                   >
                     <CardContent className="pt-4">
                       <div className="flex items-start gap-3">
@@ -545,8 +549,30 @@ function CompanySettingsPage({ token }) {
                           <Mail className="w-5 h-5 text-indigo-600" />
                         </div>
                         <div>
-                          <h4 className="font-medium text-slate-900 dark:text-white">Email + In-App</h4>
-                          <p className="text-sm text-slate-500">Get email alerts for new tickets</p>
+                          <h4 className="font-medium text-slate-900 dark:text-white">SMTP Email</h4>
+                          <p className="text-sm text-slate-500">Gmail SMTP or custom</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  <Card 
+                    className={`cursor-pointer transition-all ${
+                      settings?.ticket_notification_mode === 'gmail_api' 
+                        ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20' 
+                        : 'hover:border-slate-400'
+                    }`}
+                    onClick={() => setSettings(prev => ({ ...prev, ticket_notification_mode: 'gmail_api' }))}
+                  >
+                    <CardContent className="pt-4">
+                      <div className="flex items-start gap-3">
+                        <div className="w-10 h-10 rounded-lg bg-red-100 dark:bg-red-900/50 flex items-center justify-center">
+                          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                            <path d="M22 6C22 4.9 21.1 4 20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6ZM20 6L12 11L4 6H20ZM20 18H4V8L12 13L20 8V18Z" fill="#EA4335"/>
+                          </svg>
+                        </div>
+                        <div>
+                          <h4 className="font-medium text-slate-900 dark:text-white">Gmail API</h4>
+                          <p className="text-sm text-slate-500">Connect your Google account</p>
                         </div>
                       </div>
                     </CardContent>
@@ -554,20 +580,151 @@ function CompanySettingsPage({ token }) {
                 </div>
               </div>
 
-              {settings?.ticket_notification_mode === 'email' && (
-                <div className="space-y-2 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
-                  <Label htmlFor="ticket_notification_email">Notification Email Address</Label>
-                  <Input
-                    id="ticket_notification_email"
-                    type="email"
-                    value={settings?.ticket_notification_email || ''}
-                    onChange={(e) => setSettings(prev => ({ ...prev, ticket_notification_email: e.target.value }))}
-                    placeholder="it-team@company.com"
-                    data-testid="notification-email-input"
-                  />
-                  <p className="text-xs text-slate-500">
-                    Email notifications will be sent to this address when new tickets are created.
+              {/* SMTP Configuration */}
+              {settings?.ticket_notification_mode === 'smtp' && (
+                <div className="space-y-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
+                  <h4 className="font-medium text-slate-900 dark:text-white">SMTP Configuration</h4>
+                  <p className="text-sm text-slate-500 mb-4">
+                    For Gmail, use: smtp.gmail.com, port 587, and create an{' '}
+                    <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">
+                      App Password
+                    </a>
                   </p>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="smtp_host">SMTP Host</Label>
+                      <Input
+                        id="smtp_host"
+                        value={settings?.smtp_host || ''}
+                        onChange={(e) => setSettings(prev => ({ ...prev, smtp_host: e.target.value }))}
+                        placeholder="smtp.gmail.com"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="smtp_port">Port</Label>
+                      <Input
+                        id="smtp_port"
+                        type="number"
+                        value={settings?.smtp_port || 587}
+                        onChange={(e) => setSettings(prev => ({ ...prev, smtp_port: parseInt(e.target.value) }))}
+                        placeholder="587"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="smtp_username">Email / Username</Label>
+                      <Input
+                        id="smtp_username"
+                        type="email"
+                        value={settings?.smtp_username || ''}
+                        onChange={(e) => setSettings(prev => ({ ...prev, smtp_username: e.target.value }))}
+                        placeholder="your-email@gmail.com"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="smtp_password">Password / App Password</Label>
+                      <Input
+                        id="smtp_password"
+                        type="password"
+                        value={settings?.smtp_password || ''}
+                        onChange={(e) => setSettings(prev => ({ ...prev, smtp_password: e.target.value }))}
+                        placeholder="••••••••••••••••"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="ticket_notification_email">Send Notifications To</Label>
+                    <Input
+                      id="ticket_notification_email"
+                      type="email"
+                      value={settings?.ticket_notification_email || ''}
+                      onChange={(e) => setSettings(prev => ({ ...prev, ticket_notification_email: e.target.value }))}
+                      placeholder="it-team@company.com"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      checked={settings?.smtp_use_tls !== false}
+                      onCheckedChange={(checked) => setSettings(prev => ({ ...prev, smtp_use_tls: checked }))}
+                    />
+                    <Label>Use TLS (recommended)</Label>
+                  </div>
+                </div>
+              )}
+
+              {/* Gmail API Configuration */}
+              {settings?.ticket_notification_mode === 'gmail_api' && (
+                <div className="space-y-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
+                  <h4 className="font-medium text-slate-900 dark:text-white">Gmail API Connection</h4>
+                  {settings?.gmail_connected ? (
+                    <div className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+                      <div className="flex items-center gap-3">
+                        <CheckCircle className="w-5 h-5 text-green-600" />
+                        <div>
+                          <p className="font-medium text-green-800 dark:text-green-200">Connected</p>
+                          <p className="text-sm text-green-600">{settings?.gmail_email}</p>
+                        </div>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={async () => {
+                          try {
+                            await fetch(`${API_URL}/api/email/gmail/disconnect`, { method: 'POST' });
+                            setSettings(prev => ({ ...prev, gmail_connected: false, gmail_email: null }));
+                            toast.success('Gmail disconnected');
+                          } catch (error) {
+                            toast.error('Failed to disconnect Gmail');
+                          }
+                        }}
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        Disconnect
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      <p className="text-sm text-slate-500">
+                        Connect your Google account to send emails via Gmail API. This requires setting up OAuth credentials in Google Cloud Console.
+                      </p>
+                      <Button
+                        onClick={async () => {
+                          try {
+                            const redirectUri = `${API_URL}/api/email/gmail/callback`;
+                            const response = await fetch(`${API_URL}/api/email/gmail/auth-url?redirect_uri=${encodeURIComponent(redirectUri)}`);
+                            const data = await response.json();
+                            if (data.auth_url) {
+                              window.location.href = data.auth_url;
+                            } else {
+                              toast.error(data.detail || 'Failed to get auth URL');
+                            }
+                          } catch (error) {
+                            toast.error('Google OAuth credentials not configured on server');
+                          }
+                        }}
+                        className="gap-2"
+                      >
+                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                          <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                          <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                          <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                        </svg>
+                        Connect Gmail Account
+                      </Button>
+                    </div>
+                  )}
+                  <div className="space-y-2">
+                    <Label htmlFor="ticket_notification_email_gmail">Send Notifications To</Label>
+                    <Input
+                      id="ticket_notification_email_gmail"
+                      type="email"
+                      value={settings?.ticket_notification_email || ''}
+                      onChange={(e) => setSettings(prev => ({ ...prev, ticket_notification_email: e.target.value }))}
+                      placeholder="it-team@company.com"
+                    />
+                  </div>
                 </div>
               )}
 
