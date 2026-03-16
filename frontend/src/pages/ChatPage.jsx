@@ -1,6 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, Mic, MicOff, Ticket, Moon, Sun, Menu, Sparkles, MessageSquare, Bot, Activity, Cpu, HardDrive, Wifi, WifiOff, Globe } from 'lucide-react';
+import { 
+  Send, Ticket, Moon, Sun, Menu, Sparkles, MessageSquare, 
+  Activity, Cpu, HardDrive, Wifi, WifiOff, Globe, 
+  Wrench, Shield, HelpCircle, RefreshCw, Settings
+} from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { ScrollArea } from '../components/ui/scroll-area';
@@ -12,10 +16,23 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Badge } from '../components/ui/badge';
 import { useTheme } from '../App';
 import { toast } from 'sonner';
+import { Link } from 'react-router-dom';
 import VoiceAssistant from '../components/VoiceAssistant';
+import DraggableVoiceButton from '../components/DraggableVoiceButton';
 import SystemStatusBar from '../components/SystemStatusBar';
+import ITContactFooter from '../components/ITContactFooter';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
+
+// IT Quick Actions
+const quickActions = [
+  { id: 'vpn', label: 'VPN Issues', icon: Shield, query: 'My VPN is not connecting' },
+  { id: 'slow', label: 'Slow Computer', icon: Cpu, query: 'My computer is running very slow' },
+  { id: 'network', label: 'Network Problem', icon: Wifi, query: "I can't connect to the network" },
+  { id: 'password', label: 'Password Reset', icon: HelpCircle, query: 'How do I reset my password?' },
+  { id: 'software', label: 'Software Help', icon: Wrench, query: 'I need help installing software' },
+  { id: 'system', label: 'System Check', icon: RefreshCw, query: 'Please analyze my system performance' },
+];
 
 export default function ChatPage() {
   const { theme, toggleTheme } = useTheme();
@@ -51,10 +68,7 @@ export default function ChatPage() {
     if (sessionId) {
       fetchChatHistory();
     }
-    // Fetch system status on load
     fetchSystemStatus();
-    
-    // Poll system status every 30 seconds
     const interval = setInterval(fetchSystemStatus, 30000);
     return () => clearInterval(interval);
   }, [sessionId]);
@@ -114,8 +128,7 @@ export default function ChatPage() {
     setInputValue('');
     setIsLoading(true);
 
-    // Check if message is about system issues
-    const systemKeywords = ['slow', 'performance', 'cpu', 'memory', 'ram', 'network', 'internet', 'vpn', 'disk', 'storage', 'hang', 'freeze', 'lag', 'धीमा', 'lento', 'langsam'];
+    const systemKeywords = ['slow', 'performance', 'cpu', 'memory', 'ram', 'network', 'internet', 'vpn', 'disk', 'storage', 'hang', 'freeze', 'lag', 'analyze', 'check', 'system', 'धीमा', 'lento', 'langsam'];
     const shouldIncludeSystem = includeSystemContext || systemKeywords.some(kw => messageText.toLowerCase().includes(kw));
 
     if (shouldIncludeSystem) {
@@ -198,12 +211,24 @@ export default function ChatPage() {
   };
 
   const handleVoiceMessage = (text) => {
-    sendMessage(text, true);
+    // Voice messages don't need to call sendMessage again since VoiceAssistant handles it
   };
 
   const chatbotName = companySettings?.chatbot_name || 'ITGenie';
   const greeting = companySettings?.chatbot_greeting || "Hello! I'm your IT Support assistant. How can I help you today?";
   const companyName = companySettings?.company_name || 'IT Support';
+
+  // Custom logo component
+  const LogoIcon = () => {
+    if (companySettings?.company_logo) {
+      return <img src={companySettings.company_logo} alt="Logo" className="w-8 h-8 rounded-lg object-cover" />;
+    }
+    return (
+      <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-md">
+        <Sparkles className="w-4 h-4 text-white" />
+      </div>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col" data-testid="chat-page">
@@ -230,21 +255,15 @@ export default function ChatPage() {
               </SheetContent>
             </Sheet>
 
-            <div className="flex items-center gap-2">
-              {companySettings?.company_logo ? (
-                <img src={companySettings.company_logo} alt="Logo" className="w-8 h-8 rounded-lg object-cover" />
-              ) : (
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
-                  <Sparkles className="w-4 h-4 text-white" />
-                </div>
-              )}
+            <Link to="/setup" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+              <LogoIcon />
               <div>
                 <h1 className="font-display font-semibold text-slate-900 dark:text-white text-lg leading-tight" data-testid="chatbot-name">
                   {chatbotName}
                 </h1>
                 <p className="text-xs text-slate-500 dark:text-slate-400">{companyName}</p>
               </div>
-            </div>
+            </Link>
           </div>
 
           <div className="flex items-center gap-2">
@@ -288,6 +307,17 @@ export default function ChatPage() {
               {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
             </Button>
 
+            <Link to="/admin/login">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-slate-600 dark:text-slate-400"
+                data-testid="admin-link"
+              >
+                <Settings className="w-5 h-5" />
+              </Button>
+            </Link>
+
             <Button
               variant="outline"
               size="sm"
@@ -327,7 +357,7 @@ export default function ChatPage() {
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="text-center py-12"
+                  className="text-center py-8"
                 >
                   <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg glow-primary">
                     <Sparkles className="w-10 h-10 text-white" />
@@ -338,17 +368,19 @@ export default function ChatPage() {
                   <p className="text-slate-600 dark:text-slate-400 max-w-md mx-auto mb-8">
                     {greeting}
                   </p>
-                  <div className="flex flex-wrap justify-center gap-3">
-                    {['VPN not connecting', 'My computer is slow', 'Outlook issues', 'Check my system'].map((suggestion) => (
+
+                  {/* Quick Actions Grid */}
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3 max-w-xl mx-auto">
+                    {quickActions.map((action) => (
                       <Button
-                        key={suggestion}
+                        key={action.id}
                         variant="outline"
-                        size="sm"
-                        onClick={() => sendMessage(suggestion, suggestion.includes('system') || suggestion.includes('slow'))}
-                        className="rounded-full border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950"
-                        data-testid={`suggestion-${suggestion.toLowerCase().replace(/\s+/g, '-')}`}
+                        onClick={() => sendMessage(action.query, action.id === 'system' || action.id === 'slow')}
+                        className="h-auto py-3 px-4 flex flex-col items-center gap-2 border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950"
+                        data-testid={`quick-action-${action.id}`}
                       >
-                        {suggestion}
+                        <action.icon className="w-5 h-5 text-indigo-500" />
+                        <span className="text-sm">{action.label}</span>
                       </Button>
                     ))}
                   </div>
@@ -379,7 +411,6 @@ export default function ChatPage() {
                 ))}
               </AnimatePresence>
 
-              {/* Loading indicator with system analysis */}
               {isLoading && (
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
@@ -440,17 +471,11 @@ export default function ChatPage() {
         </main>
       </div>
 
-      {/* Floating Voice Assistant Button */}
-      <motion.button
-        onClick={() => setIsVoiceActive(true)}
-        className="fixed bottom-24 right-6 w-14 h-14 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-lg flex items-center justify-center z-40 hover:scale-110 transition-transform"
-        whileHover={{ scale: 1.1 }}
-        whileTap={{ scale: 0.95 }}
-        data-testid="floating-voice-btn"
-      >
-        <Bot className="w-7 h-7" />
-        <span className="absolute -top-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white animate-pulse" />
-      </motion.button>
+      {/* IT Contact Footer - Bottom Left */}
+      <ITContactFooter companySettings={companySettings} />
+
+      {/* Draggable Floating Voice Assistant Button */}
+      <DraggableVoiceButton onClick={() => setIsVoiceActive(true)} />
 
       {/* Ticket Modal */}
       <Dialog open={showTicketModal} onOpenChange={setShowTicketModal}>

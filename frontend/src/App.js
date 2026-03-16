@@ -5,6 +5,7 @@ import { Toaster } from "./components/ui/sonner";
 import ChatPage from "./pages/ChatPage";
 import AdminLogin from "./pages/AdminLogin";
 import AdminDashboard from "./pages/AdminDashboard";
+import SetupPage from "./pages/SetupPage";
 
 // Auth Context
 const AuthContext = createContext(null);
@@ -130,6 +131,7 @@ function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<ChatPage />} />
+            <Route path="/setup" element={<SetupPage />} />
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route 
               path="/admin/*" 
