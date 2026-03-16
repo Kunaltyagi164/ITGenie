@@ -96,12 +96,14 @@ class EmployeeCreate(BaseModel):
     name: str
     department: Optional[str] = None
     employee_id: Optional[str] = None
+    is_admin: bool = False
 
 class EmployeeUpdate(BaseModel):
     name: Optional[str] = None
     department: Optional[str] = None
     employee_id: Optional[str] = None
     is_active: Optional[bool] = None
+    is_admin: Optional[bool] = None
 
 class EmployeeResponse(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -112,6 +114,7 @@ class EmployeeResponse(BaseModel):
     employee_id: Optional[str] = None
     role: str = "employee"
     is_active: bool = True
+    is_admin: bool = False
     created_at: datetime
 
 class EmployeeLoginResponse(BaseModel):
@@ -1304,6 +1307,7 @@ async def create_employee(employee_data: EmployeeCreate, current_user: dict = De
         "employee_id": employee_data.employee_id,
         "role": "employee",
         "is_active": True,
+        "is_admin": employee_data.is_admin,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.employees.insert_one(employee_doc)
@@ -1316,6 +1320,7 @@ async def create_employee(employee_data: EmployeeCreate, current_user: dict = De
         employee_id=employee_data.employee_id,
         role="employee",
         is_active=True,
+        is_admin=employee_data.is_admin,
         created_at=datetime.fromisoformat(employee_doc["created_at"])
     )
 

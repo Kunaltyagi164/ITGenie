@@ -5,7 +5,7 @@ import json
 import uuid
 
 class ITGenieAPITester:
-    def __init__(self, base_url="https://itgenie-preview.preview.emergentagent.com"):
+    def __init__(self, base_url="https://ticketing-demo.preview.emergentagent.com"):
         self.base_url = base_url
         self.token = None
         self.tests_run = 0

@@ -149,6 +149,43 @@ h1, h2, h3, h4, h5, h6, .font-display {
   transform: scale(0.98);
 }
 
+/* Light mode button styling - dark gray buttons */
+:root {
+  --btn-light-bg: #374151;
+  --btn-light-hover: #1f2937;
+  --btn-light-text: #ffffff;
+}
+
+/* Apply dark gray styling to all buttons in light mode */
+:root:not(.dark) button:not([class*="bg-"]):not([class*="text-"]),
+:root:not(.dark) .btn-outline {
+  border-color: #4b5563;
+  color: #374151;
+}
+
+:root:not(.dark) button[data-variant="outline"]:hover,
+:root:not(.dark) .btn-outline:hover {
+  background-color: #374151;
+  color: #ffffff;
+  border-color: #374151;
+}
+
+/* Override default outline button colors in light mode */
+:root:not(.dark) [class*="border-slate-200"],
+:root:not(.dark) [class*="border-slate-300"] {
+  border-color: #6b7280 !important;
+}
+
+:root:not(.dark) button[class*="variant-outline"] {
+  color: #374151;
+  border-color: #6b7280;
+}
+
+:root:not(.dark) button[class*="variant-outline"]:hover {
+  background-color: #374151;
+  color: #ffffff;
+}
+
 /* Input focus ring */
 .input-focus {
   transition: box-shadow 0.2s ease, border-color 0.2s ease;

@@ -5,7 +5,8 @@ import {
   Settings, Database, Ticket, LogOut, Menu, X, Sparkles, 
   Building2, Globe, Mail, Phone, MessageSquare, Palette,
   Plus, Trash2, ExternalLink, Search, RefreshCw, FileText,
-  CheckCircle, Clock, AlertCircle, XCircle, Users, Upload, Link as LinkIcon, Bell, BarChart3
+  CheckCircle, Clock, AlertCircle, XCircle, Users, Upload, Link as LinkIcon, Bell, BarChart3,
+  Download, Monitor
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -47,6 +48,8 @@ export default function AdminDashboard() {
     { path: '/admin/tickets', icon: Ticket, label: 'Support Tickets' },
     { path: '/admin/analytics', icon: BarChart3, label: 'Analytics' },
   ];
+
+  const [showDownloadModal, setShowDownloadModal] = useState(false);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex" data-testid="admin-dashboard">
@@ -102,6 +105,19 @@ export default function AdminDashboard() {
             })}
           </nav>
 
+          {/* Download Clients Button */}
+          <div className="p-4 border-t border-slate-800">
+            <Button
+              variant="outline"
+              className="w-full justify-start text-slate-300 border-slate-700 hover:bg-slate-800 hover:text-white mb-3"
+              onClick={() => setShowDownloadModal(true)}
+              data-testid="download-clients-btn"
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Download Clients
+            </Button>
+          </div>
+
           {/* User section */}
           <div className="p-4 border-t border-slate-800">
             <div className="flex items-center gap-3 mb-4">
@@ -156,6 +172,89 @@ export default function AdminDashboard() {
           </Routes>
         </main>
       </div>
+
+      {/* Download Clients Modal */}
+      <Dialog open={showDownloadModal} onOpenChange={setShowDownloadModal}>
+        <DialogContent className="sm:max-w-lg" data-testid="download-clients-modal">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Download className="w-5 h-5 text-indigo-500" />
+              Download ITGenie Clients
+            </DialogTitle>
+            <DialogDescription>
+              Download the ITGenie desktop application for your employees
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            {/* Windows */}
+            <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-lg bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center">
+                  <Monitor className="w-6 h-6 text-blue-600" />
+                </div>
+                <div>
+                  <h4 className="font-medium text-slate-900 dark:text-white">Windows</h4>
+                  <p className="text-sm text-slate-500">Windows 10/11 (64-bit)</p>
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                className="gap-2"
+                onClick={() => {
+                  toast.info('Windows installer will be available after Electron build');
+                }}
+                data-testid="download-windows-btn"
+              >
+                <Download className="w-4 h-4" />
+                .exe
+              </Button>
+            </div>
+
+            {/* Linux */}
+            <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-lg bg-orange-100 dark:bg-orange-900/50 flex items-center justify-center">
+                  <svg className="w-6 h-6 text-orange-600" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12.504 0c-.155 0-.315.008-.48.021-4.226.333-3.105 4.807-3.17 6.298-.076 1.092-.3 1.953-1.05 3.02-.885 1.051-2.127 2.75-2.716 4.521-.278.832-.41 1.684-.287 2.489a.424.424 0 00-.11.135c-.26.268-.45.6-.663.839-.199.199-.485.267-.797.4-.313.136-.658.269-.864.68-.09.189-.136.394-.132.602 0 .199.027.4.055.536.058.399.116.728.04.97-.249.68-.28 1.145-.106 1.484.174.334.535.47.94.601.81.2 1.91.135 2.774.6.926.466 1.866.67 2.616.47.526-.116.97-.464 1.208-.946.587-.003 1.23-.269 2.26-.334.699-.058 1.574.267 2.577.2.025.134.063.198.114.333l.003.003c.391.778 1.113 1.132 1.884 1.071.771-.06 1.592-.536 2.257-1.306.631-.765 1.683-1.084 2.378-1.503.348-.199.629-.469.649-.853.023-.4-.2-.811-.714-1.376v-.097l-.003-.003c-.17-.2-.25-.535-.338-.926-.085-.401-.182-.786-.492-1.046h-.003c-.059-.054-.123-.067-.188-.135a.357.357 0 00-.19-.064c.431-1.278.264-2.55-.173-3.694-.533-1.41-1.465-2.638-2.175-3.483-.796-1.005-1.576-1.957-1.56-3.368.026-2.152.236-6.133-3.544-6.139zm.529 3.405h.013c.213 0 .396.062.584.198.19.135.33.332.438.533.105.259.158.459.166.724 0-.02.006-.04.006-.06v.105a.086.086 0 01-.004-.021l-.004-.024a1.807 1.807 0 01-.15.706.953.953 0 01-.213.335.71.71 0 00-.088-.042c-.104-.045-.198-.064-.284-.133a1.312 1.312 0 00-.22-.066c.05-.06.146-.133.183-.198.053-.128.082-.264.088-.402v-.02a1.21 1.21 0 00-.061-.4c-.045-.134-.101-.2-.183-.333-.084-.066-.167-.132-.267-.132h-.016c-.093 0-.176.03-.262.132a.8.8 0 00-.205.334 1.18 1.18 0 00-.09.4v.019c.002.089.008.179.02.267-.193-.067-.438-.135-.607-.202-.192-.067-.399-.2-.523-.267a.801.801 0 00-.183-.133h-.006c.073-.063.141-.135.198-.198.143-.133.26-.333.349-.465a1.807 1.807 0 00.217-.593.932.932 0 00.007-.282v-.023c0-.268.05-.534.146-.769.105-.265.255-.467.455-.602.221-.133.461-.198.707-.198zm.624 3.402h-.009a.321.321 0 00-.092.013c.034-.044.068-.09.099-.135h.002a.304.304 0 000 .122zm-.553.132c-.046-.003-.09-.012-.132-.022a.255.255 0 00.055.048.163.163 0 00.077-.026zm.254 1.203c.03.015.056.038.076.065a.167.167 0 01.052.107c-.014-.062-.044-.115-.058-.116-.015-.001-.016.007-.001.023a.24.24 0 01.03.086c-.01-.025-.017-.064-.002-.064.03 0 .048.073.052.112a.26.26 0 01-.003.07.18.18 0 01-.076.098.162.162 0 01-.123.006.19.19 0 01-.083-.062c-.019-.028-.031-.058-.038-.09a.235.235 0 01-.01-.088c-.017.011-.034.023-.05.035a.115.115 0 01-.087.023.094.094 0 01-.074-.054.14.14 0 01.006-.114.229.229 0 01.062-.065l.066-.048.066-.048zm3.614.89h.006c.08 0 .16.024.232.064a.437.437 0 01.224.341c0 .022-.007.046-.01.068a.362.362 0 01-.058.116.44.44 0 01-.102.107.44.44 0 01-.27.09h-.006a.442.442 0 01-.315-.132.437.437 0 01-.132-.313.435.435 0 01.132-.313.442.442 0 01.3-.128zm-7.75.212h.006c.08 0 .16.023.232.063a.437.437 0 01.224.342.352.352 0 01-.011.068.363.363 0 01-.057.115.44.44 0 01-.103.108.44.44 0 01-.27.09h-.005a.442.442 0 01-.316-.133.437.437 0 01-.132-.313.435.435 0 01.132-.312.442.442 0 01.3-.128zm7.692.548a.124.124 0 01.028.002.186.186 0 01.098.06.235.235 0 01.062.116c.015.054.015.11 0 .164a.238.238 0 01-.064.119.193.193 0 01-.097.058.132.132 0 01-.11-.025.174.174 0 01-.07-.082.272.272 0 01-.035-.124c0-.04.006-.078.018-.116a.246.246 0 01.065-.119.159.159 0 01.105-.053zm-7.614.063a.159.159 0 01.064.01.193.193 0 01.067.042.234.234 0 01.073.118.275.275 0 01.002.17.234.234 0 01-.07.12.197.197 0 01-.113.047.132.132 0 01-.108-.034.177.177 0 01-.068-.091.277.277 0 01-.023-.12.277.277 0 01.023-.121.235.235 0 01.073-.117.16.16 0 01.08-.024z"/>
+                  </svg>
+                </div>
+                <div>
+                  <h4 className="font-medium text-slate-900 dark:text-white">Linux</h4>
+                  <p className="text-sm text-slate-500">Ubuntu/Debian (AppImage)</p>
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                className="gap-2"
+                onClick={() => {
+                  toast.info('Linux installer will be available after Electron build');
+                }}
+                data-testid="download-linux-btn"
+              >
+                <Download className="w-4 h-4" />
+                AppImage
+              </Button>
+            </div>
+
+            <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-blue-600 mt-0.5" />
+                <div>
+                  <p className="text-sm font-medium text-blue-900 dark:text-blue-100">Build Instructions</p>
+                  <p className="text-xs text-blue-700 dark:text-blue-300 mt-1">
+                    Run <code className="bg-blue-100 dark:bg-blue-800 px-1 rounded">npm run electron:build:win</code> or <code className="bg-blue-100 dark:bg-blue-800 px-1 rounded">npm run electron:build:linux</code> in the frontend directory to generate installers.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowDownloadModal(false)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

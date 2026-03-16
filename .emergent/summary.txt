@@ -1,97 +1,160 @@
 <analysis>**original_problem_statement:**
-The user wants to create a Windows desktop AI assistant application named ITGenie, which will be packaged as an EXE file. This application is designed to function as an AI-powered IT Support Copilot for companies, assisting employees with troubleshooting common IT issues, answering questions, and creating support tickets.
+The user wants to create a Windows desktop AI assistant application named ITGenie, packaged as an EXE file. This application will function as an AI-powered IT Support Copilot for companies, assisting employees with troubleshooting, answering questions, and creating support tickets.
 
-The core features requested are:
+PRODUCT REQUIREMENTS:
 1.  **Modern Desktop UI:** A clean interface with a chat window, message history, input box, send button, support ticket button, settings panel, and a floating voice assistant toggle.
 2.  **Company Customization:** An admin panel for companies to configure the application with their name, logo, website, support contacts, IT workflows, and a custom name for the chatbot.
-3.  **Voice Assistant Module:** A floating, draggable, multi-lingual voice assistant (supporting English, Hindi, Spanish, Arabic, German, and Indian regional languages) using OpenAI's latest models for STT/TTS.
-4.  **Local System Analysis Engine:** A background service with admin rights to monitor local machine diagnostics like CPU, RAM, disk usage, network status, and running processes.
-5.  **AI-Aware Troubleshooting:** The AI assistant must use the collected system data to provide contextual and intelligent troubleshooting advice.
-6.  **Centralized Admin & Client Model:** IT admins should configure the application and manage users through a central web portal. Employees then download a client application, log in, and receive the company-specific configuration.
-7.  **User and Ticket Management:** The admin portal must support creating users (including CSV import/export) and a full ticket management system where admins can track, update, and manage support tickets. Clients should be able to create tickets (via text, voice, or button) and view their status.
-8.  **Downloadable Clients:** The admin portal should provide download links for pre-packaged client applications for both Windows (.exe) and Linux.
+3.  **Voice Assistant Module:** A floating, draggable, multi-lingual voice assistant using advanced STT/TTS models.
+4.  **Local System Analysis Engine:** A background service with admin rights to monitor local machine diagnostics (CPU, RAM, disk, network, processes).
+5.  **AI-Aware Troubleshooting:** The AI assistant must use the collected system data for contextual troubleshooting.
+6.  **Centralized Admin & Client Model:** IT admins configure the application via a central web portal. Employees download a client application, log in, and receive the company-specific configuration.
+7.  **User and Ticket Management:** The admin portal must support creating users (including CSV I/O) and a full ticket management system. Clients should be able to create and view their tickets.
+8.  **Downloadable Clients:** The admin portal should provide download links for pre-packaged clients for Windows (.exe) and Linux.
 
 **User's preferred language**: English
 
 **what currently exists?**
-A full-stack application with a FastAPI backend and a React frontend. The backend handles JWT authentication, company configuration, user management (CRUD and CSV I/O), system stats reporting (via ), and OpenAI-powered chat. The frontend consists of a central admin setup page, an admin dashboard for managing users and settings, and a client-facing chat application. The client UI includes a draggable voice assistant button, a system status bar, IT contact information, and quick-action buttons for common issues. A basic client login page and a structure for a downloadable Linux client have been created.
+A full-stack application with a FastAPI backend and a React frontend. The application features JWT authentication for admins and clients, a comprehensive ticket management system (admin/client views, notes, status tracking), a company configuration portal, and user management. The UI includes an animated robot logo, a chat analytics dashboard, and a foundational multi-language system using . The backend supports system statistics reporting, AI chat via OpenAI, and an email notification system (with UI for SMTP/Gmail API configuration). A project structure for Electron-based desktop packaging has also been created.
 
 **Last working item**:
--   **Last item agent was working:** The agent was in the middle of implementing a comprehensive ticket management system as per the user's latest request. This involved a major overhaul of the backend ticket handling logic. The agent had updated the Pydantic models for tickets and was in the process of rewriting the  routes in  to support full CRUD operations, status updates, note-taking, and admin/client views.
+-   **Last item agent was working:** The agent was addressing a large set of user-reported issues and feature requests. The agent had just investigated a client login failure, concluding it was working on the backend via curl, and was about to start implementing the fix for the missing Download Client buttons on the Admin Dashboard.
 -   **Status:** IN PROGRESS
 -   **Agent Testing Done:** N
 -   **Which testing method agent to use?** both
 -   **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
--   **Issue 1 (P0): Complete the Ticket Management System.**
-    -   **Description:** The user requested a full-fledged ticket management system. The agent began the backend implementation by updating models and routes but has not completed the work, and the corresponding frontend UI has not been created.
-    -   **Attempted fixes:** The agent started rewriting the ticket-related routes in  after updating the Pydantic models (, , ).
-    -   **Next debug checklist:**
-        1.  **Backend:**
-            -   In , finish implementing the new  routes for full CRUD, status updates, and adding notes.
-            -   Implement email notification logic based on company settings.
-            -   Enhance the  endpoint to intelligently detect user intent to create a ticket from a message.
-        2.  **Frontend:**
-            -   Create an Admin Ticket Management page () for viewing, filtering, and updating all tickets.
-            -   Create a My Tickets page/modal for clients to view their ticket history and status.
-            -   Update  to allow admins to configure ticket notification settings (e.g., local vs. email).
-    -   **Why fix this issue and what will be achieved with the fix?** This is a critical feature that turns the application into a complete IT support solution, enabling structured issue tracking.
-    -   **Status:** IN PROGRESS
-    -   **Is recurring issue?** N
-    -   **Should Test frontend/backend/both after fix?** both
-    -   **Blocked on other issue:** None
+-   **Issue 1 (P0): Client Login Failure.**
+-   **Issue 2 (P0): Restore Download Client Buttons.**
+-   **Issue 3 (P1): Implement IT Team Admin Role Creation.**
+-   **Issue 4 (P1): Enhance Multi-Language Support & Sync.**
+-   **Issue 5 (P2): Hide Register on Downloaded Client.**
+-   **Issue 6 (P2): Fix Day Mode Button Colors.**
+-   **Issue 7 (P2): Fix Admin Portal Navigation.**
+-   **Issue 8 (BLOCKED): Finalize Gmail API Integration.**
 
--   **Issue 2 (P1): Finalize Client Authentication and Configuration.**
-    -   **Description:** The client application needs a robust login flow. After an employee logs in, the application must fetch and apply all company-specific configurations (logo, colors, contact info, AI settings) from the backend.
-    -   **Attempted fixes:** A basic  endpoint and a  were created.
+**Issues Detail:**
+-   **Issue 1: Client Login Failure.**
+    -   **Description:** The user reported unable to connect to server when trying to log in with a newly created user.
+    -   **Attempted fixes:** The agent tested the  endpoint with  and confirmed it works, assuming it was a user credential error. This might be a misdiagnosis.
     -   **Next debug checklist:**
-        1.  In , implement the logic to call the login API and securely store the returned JWT.
-        2.  Protect the main application () so it's only accessible after a successful login.
-        3.  Use a global state or context in React to store and distribute the fetched company settings throughout the client application.
-    -   **Why fix this issue and what will be achieved with the fix?** This is essential for the centralized admin/client model, ensuring secure access and a personalized experience for each company's employees.
+        1.  Thoroughly review  to verify the API call logic, especially how  is used.
+        2.  Check the browser's developer console on the login page for any network, CORS, or JavaScript errors.
+        3.  Confirm the user creation process is flawless and that credentials are being passed correctly from the frontend form.
+    -   **Why fix this issue and what will be achieved with the fix?** This is a critical blocker preventing any employee from using the client application.
     -   **Status:** IN PROGRESS
-    -   **Is recurring issue?** N
-    -   **Should Test frontend/backend/both after fix?** both
-    -   **Blocked on other issue:** None
-
--   **Issue 3 (P2): Verify Microphone Access for Voice Assistant.**
-    -   **Description:** The user previously reported an unable to access microphone error. The agent made changes to improve permission handling, but this has not been functionally verified by the user.
-    -   **Next debug checklist:**
-        1.  Review  to ensure it properly requests microphone permissions from the browser.
-        2.  Implement clear error handling to guide the user if permissions are denied.
-        3.  Perform an end-to-end test of the Speech-to-Text flow to confirm audio is being captured and processed.
-    -   **Why fix this issue and what will be achieved with the fix?** The voice assistant is a key feature and is unusable without reliable microphone access.
-    -   **Status:** USER VERIFICATION PENDING
     -   **Is recurring issue?** Y
+    -   **Should Test frontend/backend/both after fix?** both
+    -   **Blocked on other issue:** None
+
+-   **Issue 2: Restore Download Client Buttons.**
+    -   **Description:** The buttons to download the Windows and Linux clients are missing from the admin portal. They previously existed on the initial setup page.
+    -   **Next debug checklist:**
+        1.  Edit .
+        2.  Add a UI element (e.g., a button in the header or a new menu item) that triggers the , which is already defined.
+    -   **Why fix this issue and what will be achieved with the fix?** This restores the core distribution mechanism of the application for end-users.
+    -   **Status:** IN PROGRESS
+    -   **Is recurring issue?** N
     -   **Should Test frontend/backend/both after fix?** frontend
     -   **Blocked on other issue:** None
 
+-   **Issue 3: Implement IT Team Admin Role Creation.**
+    -   **Description:** The user wants the ability to grant admin privileges to other users, creating an IT Team.
+    -   **Next debug checklist:**
+        1.  **Backend ():** Modify the user creation/update endpoints to handle an  flag. Add authorization to ensure only existing admins can perform this action.
+        2.  **Frontend ():** Add a toggle or checkbox to the user edit/creation form to set a user's admin status.
+    -   **Why fix this issue and what will be achieved with the fix?** Allows for scalable administration of the platform.
+    -   **Status:** NOT STARTED
+    -   **Is recurring issue?** N
+    -   **Should Test frontend/backend/both after fix?** both
+    -   **Blocked on other issue:** None
+
+-   **Issue 4: Enhance Multi-Language Support & Sync.**
+    -   **Description:** The user wants to add more languages, use Indic-TTS for a more native Hindi voice, and have the language selection in the admin panel apply as a default for all clients.
+    -   **Next debug checklist:**
+        1.  **Integration:** Call  for Indic-TTS and implement the provided playbook.
+        2.  **Backend ():** Add a  field to the  model. Create an endpoint for admins to set this.
+        3.  **Frontend:**
+            -   Add new JSON translation files for requested languages to .
+            -   Update the React app to fetch and apply the company's default language, while allowing individual users to override it locally for their session.
+    -   **Why fix this issue and what will be achieved with the fix?** Fulfills a key internationalization requirement and improves the voice assistant feature.
+    -   **Status:** NOT STARTED
+    -   **Is recurring issue?** N
+    -   **Should Test frontend/backend/both after fix?** both
+    -   **Blocked on other issue:** None
+
+-   **Issue 5: Hide Register on Downloaded Client.**
+    -   **Description:** The Register option should not be visible on the login screen when the app is running as a packaged desktop client.
+    -   **Next debug checklist:**
+        1.  Use an environment variable (e.g., ) during the Electron build process.
+        2.  In , use this variable to conditionally hide the registration link/button.
+    -   **Why fix this issue and what will be achieved with the fix?** Enforces the correct user workflow where employees are created by admins.
+    -   **Status:** NOT STARTED
+    -   **Is recurring issue?** N
+    -   **Should Test frontend/backend/both after fix?** frontend
+    -   **Blocked on other issue:** None
+
+-   **Issue 6: Fix Day Mode Button Colors.**
+    -   **Description:** In the light/classic theme, all clickable buttons should have a dark gray color.
+    -   **Next debug checklist:**
+        1.  Locate the light theme CSS definitions (likely in ).
+        2.  Adjust the CSS rules for buttons to use a dark gray color when the light theme is active.
+    -   **Why fix this issue and what will be achieved with the fix?** A simple but important UI/UX polish.
+    -   **Status:** NOT STARTED
+    -   **Is recurring issue?** N
+    -   **Should Test frontend/backend/both after fix?** frontend
+    -   **Blocked on other issue:** None
+
+-   **Issue 7: Fix Admin Portal Navigation.**
+    -   **Description:** When an admin user clicks the settings icon, it incorrectly redirects to the login screen instead of the admin dashboard.
+    -   **Next debug checklist:**
+        1.  Review the routing logic in  and any related protected route components.
+        2.  Ensure that after login, the user's admin status (from the JWT) is correctly stored in the app's state and used to direct navigation.
+        3.  Verify the link on the settings icon correctly points to .
+    -   **Why fix this issue and what will be achieved with the fix?** Fixes broken navigation for admin users.
+    -   **Status:** NOT STARTED
+    -   **Is recurring issue?** N
+    -   **Should Test frontend/backend/both after fix?** frontend
+    -   **Blocked on other issue:** None
+
+-   **Issue 8: Finalize Gmail API Integration.**
+    -   **Description:** The Gmail API notification feature is implemented but non-functional without Google Cloud credentials. The user has seen the resulting OAuth error.
+    -   **Next debug checklist:**
+        1.  Create a clear set of instructions for the user explaining how to create a Google Cloud project, enable the Gmail API, create OAuth 2.0 credentials (, ), and add the authorized redirect URI provided by the application.
+        2.  Guide the user to input these credentials into the company settings page.
+    -   **Why fix this issue and what will be achieved with the fix?** Unblocks and completes the email notification feature.
+    -   **Status:** BLOCKED
+    -   **Is recurring issue?** N
+    -   **Should Test frontend/backend/both after fix?** backend
+    -   **Blocked on other issue:** User action (providing credentials).
+
 **In progress Task List**:
--   **Task 1: Ticket Management System Implementation**
-    -   **Where to resume:** Continue rewriting the ticket routes in , starting from the  command that was being prepared. After the backend is complete, create the required frontend pages for admins and clients.
-    -   **What will be achieved with this?** A complete, centralized system for creating, tracking, and managing IT support tickets.
+-   **Task 1: Comprehensive Bug Fix and Feature Implementation.**
+    -   **Where to resume:** Start by editing  to re-implement the Download Clients modal/button. Then proceed through the All Pending/In progress Issue list in priority order.
+    -   **What will be achieved with this?** A stable, more feature-complete application that addresses all recent user feedback.
     -   **Status:** IN PROGRESS
     -   **Should Test frontend/backend/both after fix?** both
-    -   **Blocked on something:** No
+    -   **Blocked on something:** None.
 
 **Upcoming and Future Tasks**
 -   **Upcoming Tasks:**
-    -   **(P0) Finalize Linux Client Packaging:** Complete and test the  script to produce a distributable Linux application and link it from the Download Clients modal.
-    -   **(P1) Add Application Logo:** The user requested a logo. Use the image selector tool or ask the user for a URL, then integrate it into the  and client UI.
+    -   **(P0) Finalize Linux Client Packaging:** Complete and test the  script to produce a distributable Linux application.
+    -   **(P1) Create Windows EXE Installer:** Use the established Electron project structure to package the application into a Windows  installer.
 -   **Future Tasks:**
-    -   **(P1) Create Windows EXE Installer:** Package the application into a Windows  installer using a tool like Electron Builder and link it from the Download Clients modal.
-    -   **(P2) Implement Automatic Website Knowledge Extraction:** Build the backend service to scrape company websites for FAQ/support content and populate the knowledge base automatically.
+    -   **(P2) Automatic Website Knowledge Extraction:** Build the backend service to scrape company websites for FAQ/support content.
+    -   **(P2) Background Windows Service:** Implement the local system analysis engine as a proper background service instead of relying on API calls from the client.
 
 **Completed work in this session**
--   **User Management System:** Implemented backend endpoints (, ) and a frontend UI () for admin user control.
--   **Company Setup Portal:** Created a  to serve as a landing page for admin configuration.
--   **Draggable Voice Button & UI Enhancements:** Added a draggable voice button (), IT contact footer (), and quick action buttons to the main chat interface.
--   **Client Login Flow (Initial):** Created the backend endpoint () and frontend page () for employee authentication.
--   **System Analysis & Voice Features:** Implemented a  endpoint and corresponding frontend components (, ) to display system metrics and handle voice input.
+-   **Full Ticket Management System:** Implemented a complete backend and frontend for ticket management, including admin dashboards, client views, notes, and history.
+-   **Chat Analytics Dashboard:** Created backend endpoints and a frontend dashboard with charts for chat volume, issue categories, and response times.
+-   **Enhanced Company Settings:** Added UI for configuring the company logo (animated default, URL, or upload) and notification preferences (In-App, SMTP, or Gmail API).
+-   **Email Notification System:** Built the backend logic and API endpoints for sending ticket notifications via SMTP or Gmail API.
+-   **Multi-language Foundation:** Integrated  and created the initial structure for translations and a language selector component.
+-   **Electron Packaging Setup:** Created the  directory and base configuration files (, ) for desktop app packaging.
+-   **Testing:** Successfully used the testing agent to validate the entire ticket management system.
 
 **Earlier issues found/mentioned but not fixed**
--   None were missed; all are captured in the pending issue list.
+-   All known issues are captured in the All Pending/In progress Issue list.
 
 **Known issue recurrence from previous fork**
 -   N/A
@@ -100,76 +163,89 @@ A full-stack application with a FastAPI backend and a React frontend. The backen
 
 
 **Key Technical Concepts**
--   **Backend:** FastAPI, MongoDB (), Pydantic models, JWT authentication,  for system monitoring.
--   **Frontend:** React, Tailwind CSS, Shadcn/UI, , .
--   **Architecture:** Centralized web portal for admin configuration with downloadable, company-aware desktop clients for employees.
+-   **Backend:** FastAPI, MongoDB, Pydantic, JWT, .
+-   **Frontend:** React, Tailwind CSS, Shadcn/UI, , , , .
+-   **Packaging:** Electron.js.
+-   **Architecture:** Centralized admin web portal with downloadable, company-aware desktop clients.
 
 **key DB schema**
 -   **users:** 
 -   **companies:** 
 -   **tickets:** 
+-   **analytics:** 
+-   **notifications:** 
 
 **changes in tech stack**
--   None.
+-   **Electron.js:** Added for desktop application packaging.
+-   **i18next & react-i18next:** Added for internationalization (i18n).
+-   **recharts:** Added for rendering charts on the analytics dashboard.
 
 **All files of reference**
--   : The single source of all backend logic, models, and API endpoints. It is the most frequently modified file.
--   : The main application UI for the end-user.
--   : The entry point for administrators to configure the application.
--   : The UI for managing employee users.
--   : The root component that defines all application routes.
+-   : Core backend logic.
+-   : New module for handling all email logic.
+-   : Central hub for admin features.
+-   : UI for the ticket system.
+-   : The login point reported as failing.
+-   : Top-level routing.
+-   : Internationalization setup.
+-   : Entry point for the desktop application.
+-   : UI for all company configurations.
 
 **Areas that need refactoring**:
--   The  file is excessively large and contains all models, routes, and business logic. It should be refactored into a modular structure using FastAPI's  to separate concerns (e.g., , , ).
+-   The  file is still a monolith despite the addition of some routers. It should be progressively broken down into smaller, more manageable files under a  directory (e.g., , , ).
 
 **key api endpoints**
--    & : Admin authentication.
--   : Employee authentication for the client app.
--   : CRUD for company settings.
--   : CRUD and CSV operations for employee users.
--   : Main AI chat endpoint.
--   : Provides local system metrics.
--   : (In Progress) Full CRUD for support tickets.
+-   : Endpoint for employee login (reported as failing by user).
+-   : Full CRUD for support tickets.
+-   : Endpoints for fetching chat analytics data.
+-   : For setting up SMTP/Gmail.
+-   , : For Gmail OAuth flow.
 
 **Critical Info for New Agent**
--   The core architecture is a **centralized admin portal** that configures **downloadable employee clients**. All new features must align with this model.
--   Your immediate task is to **resume the implementation of the ticket management system**. The work was stopped mid-way through updating the ticket-related API routes in .
--   After completing the backend for tickets, you must build the corresponding frontend UIs for both admins (to manage tickets) and clients (to view their tickets).
--   Do not forget the other pending tasks, such as finalizing the client login flow and verifying the microphone fix.
+-   Your first priority is to fix the batch of issues from the user's last message, starting with the **client login failure**. Do not trust the previous agent's diagnosis of user error; investigate the frontend code and browser console logs thoroughly.
+-   The user has requested to use **Indic-TTS**. You must use the  tool to get the correct implementation plan for this service.
+-   The **Gmail API** integration is implemented but **blocked**. You will need to guide the user on how to generate the necessary credentials from their Google Cloud project.
+-   The user has made several UI/UX requests (admin navigation, download buttons, day mode colors) that need to be addressed to improve usability.
 
 **documents and test reports created in this job**
 -   
+-   
+-   
+-   
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User (Latest):** Requested a complete ticket management system with a centralized admin portal and client view, including notifications and progress tracking. **Status: IN PROGRESS**.
-2.  **User:** Requested user management with CSV I/O, download client buttons, a ready-to-run Linux app, and reinforced the centralized admin model. **Status: Partially Implemented**.
-3.  **User:** Reported a microphone error and requested a draggable voice button, a logo, more IT quick actions, an IT contact footer, and a pre-configuration web page for admins. **Status: Mostly Implemented**.
-4.  **Agent:** Marked task as finished (preceded the messages above).
-5.  **Agent:** Took a screenshot of the system details panel. **Status: Completed**.
-6.  **Agent:** Took a screenshot of the voice assistant UI. **Status: Completed**.
-7.  **Agent:** Took a screenshot of the main chat UI. **Status: Completed**.
-8.  **Agent:** Reported successful tests for system analysis features. **Status: Completed**.
-9.  **Agent:** Tested API endpoints for system monitoring. **Status: Completed**.
-10. **Agent:** Installed  dependency. **Status: Completed**.
+1.  **User (Latest):** Reported multiple issues simultaneously:
+    -   An image showing a Google OAuth error screen.
+    -   unable to connect to server when a new user tries to log in.
+    -   No direct way to navigate to the admin portal.
+    -   Missing Download Client buttons in the admin dashboard.
+    -   The Register option should be hidden on downloaded clients.
+    -   Requested an option to create more admin users (IT Team).
+    -   Requested button colors be dark gray in day mode.
+    -   Requested more languages (with Indic-TTS for Hindi) and for the language setting to sync company-wide.
+    -   **Status: IN PROGRESS**
 
 **Project Health Check:**
--   **Broken:** The ticket management system is non-functional as it is in the middle of a rewrite. The client-side authentication is not fully connected.
+-   **Broken:**
+    -   Client login functionality is reportedly non-functional for end-users.
+    -   Admin navigation is flawed, making it hard to access the dashboard.
 -   **Mocked:** None.
 
 **3rd Party Integrations**
--   **OpenAI GPT-5.2 (Text, STT, TTS):** Uses Emergent LLM Key, integrated via .
--   **psutil:** A Python library for accessing system details.
+-   **OpenAI GPT models (Text, STT, TTS):** Uses Emergent LLM Key.
+-   **psutil:** System monitoring library.
+-   **Electron.js:** For packaging the frontend into a desktop application.
+-   **Gmail API:** Integrated for email notifications (currently blocked pending user credentials).
 
 **Testing status**
--   **Testing agent used after significant changes:** YES
+-   **Testing agent used after significant changes:** YES (for the ticket management system).
 -   **Troubleshoot agent used after agent stuck in loop:** NO
 -   **Test files created:** None
--   **Known regressions:** The ticket creation functionality is currently broken due to the ongoing implementation.
+-   **Known regressions:** Client login may be regressed or was never fully functional from the frontend. Admin navigation is regressed.
 
 **Credentials to test flow:**
--   **Admin:** Register a new admin account on the initial setup page.
--   **Employee:** Create employee accounts via the User Management section in the admin dashboard.
+-   **Admin:** Register a new admin account on the initial setup page ().
+-   **Employee:** Create employee accounts via the User Management section in the admin dashboard. Then attempt to log in at the client login page ().
 
 **What agent forgot to execute**
--   **Add Application Logo:** The user's request for a good logo was acknowledged but not implemented.
--   **Automatic Website Knowledge Extraction:** This feature was part of the agent's initial plan but has not been implemented. The backend logic to scrape a company's website and populate the knowledge base is missing.</analysis>
+-   The previous agent was in the process of addressing all items from the user's latest feedback. Nothing was explicitly forgotten, but the entire list of new issues remains to be implemented or fixed.</analysis>

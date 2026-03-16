@@ -63,9 +63,11 @@ export default function ChatPage() {
     { code: 'es', name: 'Español', flag: '🇪🇸' },
     { code: 'ar', name: 'العربية', flag: '🇸🇦' },
     { code: 'de', name: 'Deutsch', flag: '🇩🇪' },
-    { code: 'ta', name: 'தமிழ்', flag: '🇮🇳' },
-    { code: 'te', name: 'తెలుగు', flag: '🇮🇳' },
-    { code: 'bn', name: 'বাংলা', flag: '🇮🇳' },
+    { code: 'fr', name: 'Français', flag: '🇫🇷' },
+    { code: 'zh', name: '中文', flag: '🇨🇳' },
+    { code: 'ja', name: '日本語', flag: '🇯🇵' },
+    { code: 'pt', name: 'Português', flag: '🇧🇷' },
+    { code: 'ru', name: 'Русский', flag: '🇷🇺' },
   ];
 
   useEffect(() => {

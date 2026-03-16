@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   Users, Plus, Trash2, Upload, Download, Search, 
-  UserCheck, UserX, Key, Edit2, X, AlertCircle
+  UserCheck, UserX, Key, Edit2, X, AlertCircle, ShieldCheck
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../co
 import { Badge } from '../components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../components/ui/dialog';
+import { Switch } from '../components/ui/switch';
 import { toast } from 'sonner';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
@@ -31,7 +32,8 @@ export default function UserManagement({ token }) {
     name: '',
     password: '',
     department: '',
-    employee_id: ''
+    employee_id: '',
+    is_admin: false
   });
 
   const [newPassword, setNewPassword] = useState('');
@@ -86,7 +88,7 @@ export default function UserManagement({ token }) {
       if (response.ok) {
         toast.success('Employee created successfully!');
         setShowAddModal(false);
-        setNewEmployee({ email: '', name: '', password: '', department: '', employee_id: '' });
+        setNewEmployee({ email: '', name: '', password: '', department: '', employee_id: '', is_admin: false });
         fetchEmployees();
         fetchEmployeeCount();
       } else {
@@ -113,7 +115,8 @@ export default function UserManagement({ token }) {
           name: selectedEmployee.name,
           department: selectedEmployee.department,
           employee_id: selectedEmployee.employee_id,
-          is_active: selectedEmployee.is_active
+          is_active: selectedEmployee.is_active,
+          is_admin: selectedEmployee.is_admin
         })
       });
 
@@ -396,6 +399,7 @@ export default function UserManagement({ token }) {
                 <TableHead>Email</TableHead>
                 <TableHead>Department</TableHead>
                 <TableHead>Employee ID</TableHead>
+                <TableHead>Role</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="w-[150px]">Actions</TableHead>
               </TableRow>
@@ -407,6 +411,16 @@ export default function UserManagement({ token }) {
                   <TableCell>{emp.email}</TableCell>
                   <TableCell>{emp.department || '-'}</TableCell>
                   <TableCell className="font-mono text-sm">{emp.employee_id || '-'}</TableCell>
+                  <TableCell>
+                    {emp.is_admin ? (
+                      <Badge className="bg-purple-100 text-purple-700 gap-1">
+                        <ShieldCheck className="w-3 h-3" />
+                        IT Admin
+                      </Badge>
+                    ) : (
+                      <Badge variant="secondary">Employee</Badge>
+                    )}
+                  </TableCell>
                   <TableCell>
                     <Badge variant={emp.is_active ? "default" : "secondary"} className={emp.is_active ? "bg-green-100 text-green-700" : ""}>
                       {emp.is_active ? 'Active' : 'Inactive'}
@@ -516,6 +530,20 @@ export default function UserManagement({ token }) {
                 />
               </div>
             </div>
+            <div className="flex items-center justify-between p-4 bg-purple-50 dark:bg-purple-900/20 rounded-lg border border-purple-200 dark:border-purple-800">
+              <div className="flex items-center gap-3">
+                <ShieldCheck className="w-5 h-5 text-purple-600" />
+                <div>
+                  <Label className="text-base">IT Team Admin</Label>
+                  <p className="text-xs text-slate-500">Grant admin access to manage tickets and settings</p>
+                </div>
+              </div>
+              <Switch
+                checked={newEmployee.is_admin}
+                onCheckedChange={(checked) => setNewEmployee(prev => ({ ...prev, is_admin: checked }))}
+                data-testid="new-emp-admin-switch"
+              />
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAddModal(false)}>Cancel</Button>
@@ -581,6 +609,20 @@ export default function UserManagement({ token }) {
                   className="rounded"
                 />
                 <Label htmlFor="edit-active">Active Account</Label>
+              </div>
+              <div className="flex items-center justify-between p-4 bg-purple-50 dark:bg-purple-900/20 rounded-lg border border-purple-200 dark:border-purple-800">
+                <div className="flex items-center gap-3">
+                  <ShieldCheck className="w-5 h-5 text-purple-600" />
+                  <div>
+                    <Label className="text-base">IT Team Admin</Label>
+                    <p className="text-xs text-slate-500">Grant admin access to manage tickets and settings</p>
+                  </div>
+                </div>
+                <Switch
+                  checked={selectedEmployee.is_admin || false}
+                  onCheckedChange={(checked) => setSelectedEmployee(prev => ({ ...prev, is_admin: checked }))}
+                  data-testid="edit-emp-admin-switch"
+                />
               </div>
             </div>
           )}
